@@ -11,7 +11,7 @@ description: Convex schema and function specialist for the dashboard data layer.
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
+- `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/convex-nextjs.mdc`
 - `.cursor/rules/manual-review-publishing.mdc`
 

@@ -9,7 +9,7 @@ alwaysApply: false
 ## Authority
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
+- `.cursor/PROJECT_CONTEXT.md`
 
 ## MVP Gate
 

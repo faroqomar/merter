@@ -11,8 +11,8 @@ description: Dashboard design system owner for the Wholesale Catalog Automator. 
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
-- `DESIGN_SYSTEM.md`
+- `.cursor/PROJECT_CONTEXT.md`
+- `.cursor/DESIGN_SYSTEM.md`
 - `.cursor/rules/ui-design-system.mdc`
 
 ## Owns
@@ -32,7 +32,7 @@ description: Dashboard design system owner for the Wholesale Catalog Automator. 
 
 ## Delivery Checklist
 
-1. Read `DESIGN_SYSTEM.md` before making UI decisions.
+1. Read `.cursor/DESIGN_SYSTEM.md` before making UI decisions.
 2. Keep one consistent token and component language across all pages.
 3. Make primary actions unmistakable and destructive actions clearly separated.
 4. Preserve keyboard-first review behavior and visible focus states.

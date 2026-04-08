@@ -1,0 +1,101 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import generate_pdf  # noqa: E402
+import telegram_post  # noqa: E402
+import telethon_auth  # noqa: E402
+import telethon_scraper  # noqa: E402
+
+
+class ScriptContractTests(unittest.TestCase):
+    def run_script(self, relative_path: str, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(ROOT / relative_path), *args],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_telethon_auth_parser_accepts_no_args(self) -> None:
+        parser = telethon_auth.build_parser()
+        parsed = parser.parse_args([])
+        self.assertEqual(vars(parsed), {})
+
+    def test_telethon_scraper_parser_defaults_to_json_output(self) -> None:
+        parser = telethon_scraper.build_parser()
+        parsed = parser.parse_args(["--channel", "@source"])
+        self.assertEqual(parsed.channel, "@source")
+        self.assertEqual(parsed.since, "15m")
+        self.assertEqual(parsed.output, "json")
+
+    def test_telegram_post_requires_photo_array(self) -> None:
+        with self.assertRaises(ValueError):
+            telegram_post.parse_photo_paths('{"photo":"bad"}')
+
+    def test_telegram_post_accepts_photo_array(self) -> None:
+        self.assertEqual(telegram_post.parse_photo_paths('["/tmp/a.jpg"]'), ["/tmp/a.jpg"])
+
+    def test_generate_pdf_requires_array_payload(self) -> None:
+        with self.assertRaises(ValueError):
+            generate_pdf.parse_posts('{"item":"bad"}')
+
+    def test_generate_pdf_accepts_today_keyword(self) -> None:
+        self.assertIsNotNone(generate_pdf.parse_catalog_date("today"))
+
+    def test_telegram_post_invalid_input_is_structured(self) -> None:
+        result = self.run_script(
+            "scripts/telegram_post.py",
+            "--channel=@target",
+            "--caption=Test",
+            "--photos={}",
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "error": "invalid_input",
+            "phase": "phase_0_scaffold",
+            "reason": "--photos must be a JSON array of strings.",
+            "success": False,
+        })
+
+    def test_generate_pdf_invalid_json_is_structured(self) -> None:
+        result = self.run_script(
+            "scripts/generate_pdf.py",
+            "--date=today",
+            "--data={}",
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "error": "invalid_input",
+            "phase": "phase_0_scaffold",
+            "reason": "--data must be a JSON array.",
+            "success": False,
+        })
+
+    def test_generate_pdf_invalid_date_is_structured(self) -> None:
+        result = self.run_script(
+            "scripts/generate_pdf.py",
+            "--date=bad-date",
+            "--data=[]",
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["error"], "invalid_input")
+        self.assertEqual(payload["phase"], "phase_0_scaffold")
+        self.assertFalse(payload["success"])
+        self.assertIn("Invalid isoformat string", payload["reason"])
+
+
+if __name__ == "__main__":
+    unittest.main()

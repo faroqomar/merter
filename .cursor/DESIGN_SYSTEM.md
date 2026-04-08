@@ -9,8 +9,8 @@
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
-- `AGENTS.md`
+- `.cursor/PROJECT_CONTEXT.md`
+- `.cursor/AGENTS.md`
 
 ## Product Context
 

@@ -9,7 +9,7 @@ Use for work in `scripts/` related to Telegram.
 
 ## Workflow
 
-1. Read `Plan.md`, `PROJECT_CONTEXT.md`, and `AGENTS.md`.
+1. Read `Plan.md`, `.cursor/PROJECT_CONTEXT.md`, and `.cursor/AGENTS.md`.
 2. Keep CLI flags, stdout JSON, and path behavior stable.
 3. Preserve dedupe fields and manual-review downstream expectations.
 4. Treat Telegram session files and credentials as sensitive.

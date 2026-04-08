@@ -10,7 +10,7 @@ Use when a screen starts feeling flashy or visually busy.
 
 ## Workflow
 
-1. Read `Plan.md`, `PROJECT_CONTEXT.md`, and `DESIGN_SYSTEM.md`.
+1. Read `Plan.md`, `.cursor/PROJECT_CONTEXT.md`, and `.cursor/DESIGN_SYSTEM.md`.
 2. Compare the screen against the intended operator-first direction.
 3. Reduce visual noise before reducing information density.
 4. Keep status emphasis, primary actions, and queue pressure cues intact.

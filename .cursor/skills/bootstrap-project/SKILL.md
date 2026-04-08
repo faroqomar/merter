@@ -11,7 +11,7 @@ Use when the repo needs the first implementation scaffolding.
 ## Sources
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
+- `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/project-rules.mdc`
 
 ## Workflow
@@ -20,4 +20,4 @@ Use when the repo needs the first implementation scaffolding.
 2. Create only the folders and starter files needed for that phase.
 3. Preserve the planned split between `scripts/`, `data/`, and `dashboard/`.
 4. Add env examples or placeholders without committing secrets.
-5. Update `PROJECT_CONTEXT.md` if the real scaffold changes the planned folder shape.
+5. Update `.cursor/PROJECT_CONTEXT.md` if the real scaffold changes the planned folder shape.

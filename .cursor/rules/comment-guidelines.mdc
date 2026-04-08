@@ -8,7 +8,7 @@ alwaysApply: true
 ## Authority
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
+- `.cursor/PROJECT_CONTEXT.md`
 
 - Prefer self-explanatory code and compact docs.
 - Add comments for workflow constraints, unusual file-path behavior, fallback logic, or operator safety rules.

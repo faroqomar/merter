@@ -11,7 +11,7 @@ description: PDF catalog specialist for daily exports and archive records. Invoc
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
+- `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/catalog-pdf.mdc`
 
 ## Owns

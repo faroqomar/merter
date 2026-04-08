@@ -10,7 +10,7 @@ Use whenever implementation changes shared assumptions, interfaces, or operating
 
 ## Workflow
 
-1. Re-read `Plan.md`, `PROJECT_CONTEXT.md`, and `AGENTS.md`.
+1. Re-read `Plan.md`, `.cursor/PROJECT_CONTEXT.md`, and `.cursor/AGENTS.md`.
 2. Update any changed routes, scripts, env vars, data contracts, or subsystem ownership.
 3. Keep docs concise and operational.
 4. If the code diverges from `Plan.md`, either realign it or record the project decision clearly.

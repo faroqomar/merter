@@ -10,7 +10,7 @@ Use after a page is functionally complete.
 
 ## Workflow
 
-1. Read `Plan.md`, `PROJECT_CONTEXT.md`, `DESIGN_SYSTEM.md`, and `frontend-design`.
+1. Read `Plan.md`, `.cursor/PROJECT_CONTEXT.md`, `.cursor/DESIGN_SYSTEM.md`, and `frontend-design`.
 2. Check spacing, alignment, focus states, loading states, badges, toasts, and button hierarchy.
 3. Verify the page still looks like part of the same app.
 4. Tighten chart, table, form, and review-panel consistency.

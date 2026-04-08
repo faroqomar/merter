@@ -8,9 +8,9 @@ alwaysApply: true
 ## Required References
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
-- `DESIGN_SYSTEM.md` for dashboard UI work
-- `AGENTS.md`
+- `.cursor/PROJECT_CONTEXT.md`
+- `.cursor/DESIGN_SYSTEM.md` for dashboard UI work
+- `.cursor/AGENTS.md`
 - relevant `.cursor/Agents/` and `.cursor/skills/` files for the subsystem being touched
 
 ## Project Shape
@@ -35,4 +35,4 @@ alwaysApply: true
 
 - Use the specialist agent that matches the touched subsystem.
 - Use `orchestrator` only for work spanning multiple subsystems.
-- Update `PROJECT_CONTEXT.md` and `AGENTS.md` when shared assumptions change.
+- Update `.cursor/PROJECT_CONTEXT.md` and `.cursor/AGENTS.md` when shared assumptions change.

@@ -1,0 +1,42 @@
+# Local environment files
+.env
+.env.local
+.env.*
+!.env.example
+!*.env.example
+dashboard/.env.local
+dashboard/.env.local.*
+!dashboard/.env.local.example
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+
+# Node and frontend build output
+node_modules/
+.next/
+npm-debug.log*
+yarn-*.log
+pnpm-debug.log*
+
+# Local runtime state
+.n8n/
+.local/*
+!.local/.gitkeep
+!.local/telegram/
+.local/telegram/*
+!.local/telegram/.gitkeep
+*.session
+*.session-journal
+
+# Generated data
+data/media/*
+!data/media/.gitkeep
+data/catalogs/*
+!data/catalogs/.gitkeep
+
+# OS files
+.DS_Store

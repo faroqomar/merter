@@ -11,8 +11,8 @@ description: Strategic planner for the Wholesale Catalog Automator. Invocation: 
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
-- `AGENTS.md`
+- `.cursor/PROJECT_CONTEXT.md`
+- `.cursor/AGENTS.md`
 
 ## Owns
 
@@ -34,4 +34,4 @@ description: Strategic planner for the Wholesale Catalog Automator. Invocation: 
 2. Name the touched interfaces: CLI args, webhook payloads, Convex functions, page routes, env vars, file paths.
 3. State failure handling and fallback behavior for each subsystem.
 4. Include verification steps for dedupe, manual review, and local secrets safety.
-5. Keep `PROJECT_CONTEXT.md` synchronized when assumptions change.
+5. Keep `.cursor/PROJECT_CONTEXT.md` synchronized when assumptions change.

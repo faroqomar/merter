@@ -9,8 +9,8 @@ alwaysApply: false
 ## Authority
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
-- `DESIGN_SYSTEM.md`
+- `.cursor/PROJECT_CONTEXT.md`
+- `.cursor/DESIGN_SYSTEM.md`
 
 ## Design Direction
 
@@ -20,7 +20,7 @@ alwaysApply: false
 
 ## Tokens
 
-- Prefer shared CSS variables or Tailwind theme tokens derived from `DESIGN_SYSTEM.md`.
+- Prefer shared CSS variables or Tailwind theme tokens derived from `.cursor/DESIGN_SYSTEM.md`.
 - Keep status colors consistent across badges, charts, pills, buttons, and toasts.
 - Use tabular numerals where prices, counts, or dates need alignment.
 

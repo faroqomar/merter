@@ -11,7 +11,7 @@ description: Local runtime and secrets specialist for localhost services and sta
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
+- `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/local-secrets.mdc`
 
 ## Owns

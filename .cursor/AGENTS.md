@@ -3,9 +3,9 @@
 ## Source Of Truth
 
 - Product specification: `Plan.md`
-- Condensed operating context: `PROJECT_CONTEXT.md`
-- UI and token guidance: `DESIGN_SYSTEM.md`
-- If you change implementation direction, update `PROJECT_CONTEXT.md` and any matching AI config in the same session.
+- Condensed operating context: `.cursor/PROJECT_CONTEXT.md`
+- UI and token guidance: `.cursor/DESIGN_SYSTEM.md`
+- If you change implementation direction, update `.cursor/PROJECT_CONTEXT.md` and any matching AI config in the same session.
 
 ## Default Working Assumptions
 
@@ -50,10 +50,12 @@
 - Treat N8N as orchestration, not the source of truth; Convex is the structured data layer.
 - Keep localhost assumptions explicit. Do not invent production/cloud deployment requirements.
 - Keep WhatsApp marked out of MVP scope unless the repo plan changes.
-- Keep dashboard UI work aligned with `DESIGN_SYSTEM.md` instead of inventing one-off styles page by page.
+- Keep dashboard UI work aligned with `.cursor/DESIGN_SYSTEM.md` instead of inventing one-off styles page by page.
 
 ## Required Cross-Checks
 
-- If work changes stack or folder assumptions, update `PROJECT_CONTEXT.md`.
+- If work changes stack or folder assumptions, update `.cursor/PROJECT_CONTEXT.md`.
 - If work changes agent routing or repo operating rules, update this file.
 - If work changes product behavior, verify it still matches `Plan.md`.
+- If work changes reserved interfaces, also update `dashboard/app/README.md`, `dashboard/convex/README.md`, `n8n/README.md`, and any matching contract tests in the same session.
+- Keep the canonical `.cursor/*` docs tracked and current; do not rely on deleted root copies lingering in git state.

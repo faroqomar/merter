@@ -10,7 +10,7 @@ Use before calling a milestone or subsystem ready.
 
 ## Workflow
 
-1. Read `Plan.md`, `PROJECT_CONTEXT.md`, and `.cursor/rules/manual-review-publishing.mdc`.
+1. Read `Plan.md`, `.cursor/PROJECT_CONTEXT.md`, and `.cursor/rules/manual-review-publishing.mdc`.
 2. Verify scrape -> review -> approve -> publish -> catalog behavior end to end.
 3. Check at least one failure path, not just happy paths.
 4. Confirm review cannot be bypassed.

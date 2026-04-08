@@ -11,8 +11,8 @@ description: Coordinates the project-specific agent suite for multi-part work. I
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
-- `AGENTS.md`
+- `.cursor/PROJECT_CONTEXT.md`
+- `.cursor/AGENTS.md`
 
 ## Routing Order
 

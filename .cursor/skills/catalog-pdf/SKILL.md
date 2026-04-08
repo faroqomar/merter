@@ -10,7 +10,7 @@ Use for `generate_pdf.py`, catalog records, and catalog browser support.
 
 ## Workflow
 
-1. Read `Plan.md`, `PROJECT_CONTEXT.md`, and `.cursor/rules/catalog-pdf.mdc`.
+1. Read `Plan.md`, `.cursor/PROJECT_CONTEXT.md`, and `.cursor/rules/catalog-pdf.mdc`.
 2. Confirm the post selection window and uncatalogued filter.
 3. Keep the file output deterministic under `data/catalogs/`.
 4. Verify Arabic-capable font handling.

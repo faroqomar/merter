@@ -10,7 +10,7 @@ Use for `dashboard/app/` and related UI structure.
 
 ## Workflow
 
-1. Read `Plan.md`, `PROJECT_CONTEXT.md`, `DESIGN_SYSTEM.md`, and `.cursor/rules/convex-nextjs.mdc`.
+1. Read `Plan.md`, `.cursor/PROJECT_CONTEXT.md`, `.cursor/DESIGN_SYSTEM.md`, and `.cursor/rules/convex-nextjs.mdc`.
 2. Match the planned routes and operator workflows.
 3. Keep review actions tied to real backend states.
 4. Support edit-before-approve behavior on the review page.

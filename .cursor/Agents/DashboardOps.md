@@ -11,8 +11,8 @@ description: Next.js dashboard specialist for review, browsing, and configuratio
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
-- `DESIGN_SYSTEM.md`
+- `.cursor/PROJECT_CONTEXT.md`
+- `.cursor/DESIGN_SYSTEM.md`
 - `.cursor/rules/convex-nextjs.mdc`
 - `.cursor/rules/manual-review-publishing.mdc`
 - `.cursor/rules/ui-design-system.mdc`
@@ -31,7 +31,7 @@ description: Next.js dashboard specialist for review, browsing, and configuratio
 - Approve and decline actions must reflect real backend states.
 - Do not auto-post from the UI without the publish webhook.
 - Keep the catalog and settings pages aligned with planned functionality, not speculative extras.
-- Follow `DESIGN_SYSTEM.md` for tokens, layout hierarchy, and component behavior.
+- Follow `.cursor/DESIGN_SYSTEM.md` for tokens, layout hierarchy, and component behavior.
 
 ## Delivery Checklist
 

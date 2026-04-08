@@ -11,7 +11,7 @@ description: AI caption and pricing handoff specialist for Gemini prompt behavio
 ## Sources Of Truth
 
 - `Plan.md`
-- `PROJECT_CONTEXT.md`
+- `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/manual-review-publishing.mdc`
 
 ## Owns
