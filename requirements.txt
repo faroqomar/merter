@@ -1,5 +1,5 @@
 telethon==1.36.0
 fpdf2==2.8.1
-pillow==10.3.0
+pillow==12.1.1
 python-dotenv==1.0.1
 aiofiles==23.2.1
