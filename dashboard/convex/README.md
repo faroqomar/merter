@@ -1,42 +1,58 @@
-# Convex Placeholder
+# Convex Phase 1 Workspace
 
-Phase 0 reserves the Convex data-layer contract without implementing schema or functions yet.
+Phase 1 now ships the first real Convex workspace under `dashboard/`.
 
-Reserved tables:
+Live tables:
 
 - `posts`
 - `flows`
 - `catalogs`
 - `settings`
 
-Reserved mutation/query names:
+Live functions:
 
 - `posts:create`
-- `posts:markPosted`
-- `posts:decline`
-- `posts:updateContent`
-- `posts:markCatalogIncluded`
-- `posts:getPendingReview`
-- `posts:getAll`
-- `posts:getByDateRange`
-- `posts:getStats`
+- `posts:existsBySourceMsgId`
 
-Reserved mutation logging events live in [`scripts/_shared/contracts.py`](../../scripts/_shared/contracts.py):
+Schema notes:
 
+- `posts` uses `source_channel + source_message_id` as the dedupe boundary.
+- In the current Phase 1 code, `source_channel` is expected to be a stable canonical source identity, not an arbitrary CLI token.
+- `posts` includes `ai_failed` now so later AI fallback work does not require a schema reset.
+- `posts:create` accepts only ingestion-safe create statuses: `scraped`, `processing`, and `pending_review`.
+- Allowed Phase 1 create-time transitions are limited to ingestion flow states such as `scraped -> processing -> pending_review`; later review and publish transitions remain reserved for later mutations and later phases.
+- `posts` keeps future review and publish fields in place, but Phase 1 uses only the storage and dedupe boundary.
+- `posts:create` is restricted to ingestion-safe create statuses (`scraped`, `processing`, `pending_review`).
+- `flows`, `catalogs`, and `settings` are present now so later phases can build on the same model without renaming.
+
+Structured logging:
+
+- `dashboard/convex/logging.js` emits the JSON log shape used by Convex writes.
 - `convex.posts.create.requested`
+- `convex.posts.create.deduped`
 - `convex.posts.create.succeeded`
 - `convex.posts.create.failed`
-- `convex.posts.markPosted.requested`
-- `convex.posts.markPosted.succeeded`
-- `convex.posts.markPosted.failed`
-- `convex.posts.updateContent.requested`
-- `convex.posts.updateContent.succeeded`
-- `convex.posts.updateContent.failed`
-- `convex.posts.markCatalogIncluded.requested`
-- `convex.posts.markCatalogIncluded.succeeded`
-- `convex.posts.markCatalogIncluded.failed`
+- `convex.posts.existsBySourceMsgId.requested`
+- `convex.posts.existsBySourceMsgId.succeeded`
+- `convex.posts.existsBySourceMsgId.failed`
+
+Convex AI files and agent workflow:
+
+- Convex-managed AI files are now installed in `dashboard/`.
+- Read `dashboard/AGENTS.md` and `dashboard/convex/_generated/ai/guidelines.md` before changing schema or functions.
+- Refresh managed guidance with `npx convex ai-files install` or `npx convex ai-files update`.
+- For remote/background agents, prefer bootstrapping from `dashboard/` with `CONVEX_AGENT_MODE=anonymous npx convex dev --once` after dependencies are installed.
+- Convex MCP is available from `dashboard/` via `npx convex mcp start`.
+- Example Claude registration on a machine with the `claude` CLI installed:
+  - `claude mcp add-json convex '{"type":"stdio","command":"npx","args":["convex","mcp","start"]}'`
+  - `claude mcp get convex`
+- For project-scoped or alternate-deployment MCP sessions, prefer:
+  - `npx convex mcp start --project-dir ./dashboard`
+  - `npx convex mcp start --prod` only when production access is explicitly required and separately approved
+- This workstation does not have the `claude` CLI installed, so the repo documents MCP startup and the operator must register the server in Claude locally if they use that client.
 
 Current follow-up notes:
 
-- Reserve `convex.posts.decline.requested`, `convex.posts.decline.succeeded`, and `convex.posts.decline.failed` before `posts:decline` is implemented.
-- Reserve the `ai_failed` fallback field from `Plan.md` before Flow 1 and the Convex post schema are implemented.
+- `posts:markPosted`, `posts:decline`, `posts:updateContent`, `posts:markCatalogIncluded`, `posts:getPendingReview`, `posts:getAll`, `posts:getByDateRange`, and `posts:getStats` remain reserved for later phases.
+- Dashboard review, publish, and catalog UI work still belongs in later phases.
+- Current dashboard tests cover helper logic and log-shape behavior only; handler-level tests and live Convex acceptance are still follow-up work.

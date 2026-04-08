@@ -7,11 +7,12 @@ alwaysApply: true
 
 ## Required References
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/DESIGN_SYSTEM.md` for dashboard UI work
 - `.cursor/AGENTS.md`
 - relevant `.cursor/Agents/` and `.cursor/skills/` files for the subsystem being touched
+- `dashboard/AGENTS.md` and `dashboard/convex/_generated/ai/guidelines.md` for Convex work
 
 ## Project Shape
 

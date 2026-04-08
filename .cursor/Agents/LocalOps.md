@@ -10,7 +10,7 @@ description: Local runtime and secrets specialist for localhost services and sta
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/local-secrets.mdc`
 
@@ -28,6 +28,8 @@ description: Local runtime and secrets specialist for localhost services and sta
 - Keep filesystem paths absolute where automation requires them.
 - Document prerequisites before assuming local services exist.
 - Avoid hidden OS-specific behavior unless it is documented.
+- Define secret names in tracked files, never secret values.
+- Keep Convex agent-mode and MCP setup documented when local tooling depends on them.
 
 ## Delivery Checklist
 

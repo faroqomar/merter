@@ -1,0 +1,13 @@
+{
+  "name": "wholesale-catalog-automator-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "convex:dev": "convex dev",
+    "convex:deploy": "convex deploy",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "convex": "^1.34.1"
+  }
+}

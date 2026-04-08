@@ -10,7 +10,7 @@ description: N8N workflow specialist for schedules, webhooks, retries, and local
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/n8n-automation.mdc`
 - `.cursor/rules/manual-review-publishing.mdc`

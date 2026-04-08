@@ -30,12 +30,35 @@ class ScriptContractTests(unittest.TestCase):
         parsed = parser.parse_args([])
         self.assertEqual(vars(parsed), {})
 
+    def test_telethon_auth_without_env_is_structured(self) -> None:
+        result = self.run_script("scripts/telethon_auth.py")
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["error"], "config_error")
+        self.assertFalse(payload["success"])
+        self.assertIn("reason", payload)
+        self.assertTrue(payload["reason"])
+
     def test_telethon_scraper_parser_defaults_to_json_output(self) -> None:
         parser = telethon_scraper.build_parser()
         parsed = parser.parse_args(["--channel", "@source"])
         self.assertEqual(parsed.channel, "@source")
         self.assertEqual(parsed.since, "15m")
         self.assertEqual(parsed.output, "json")
+
+    def test_telethon_scraper_invalid_since_is_structured(self) -> None:
+        result = self.run_script("scripts/telethon_scraper.py", "--channel=@source", "--since=soon")
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout),
+            {
+                "error": "invalid_input",
+                "reason": '--since must use the format "<number>m" or "<number>h".',
+                "success": False,
+            },
+        )
 
     def test_telegram_post_requires_photo_array(self) -> None:
         with self.assertRaises(ValueError):

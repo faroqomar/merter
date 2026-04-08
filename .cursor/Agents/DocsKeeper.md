@@ -10,7 +10,7 @@ description: Documentation keeper for repo docs and AI config drift control. Inv
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/AGENTS.md`
 
@@ -22,7 +22,7 @@ description: Documentation keeper for repo docs and AI config drift control. Inv
 
 ## Hard Rules
 
-- Do not let `.cursor/PROJECT_CONTEXT.md` drift away from `Plan.md` without an explicit project decision.
+- Do not let `.cursor/PROJECT_CONTEXT.md` drift away from `.TODO/Plan.md` without an explicit project decision.
 - If implementation changes product behavior, update both human-facing docs and AI-facing docs in the same session.
 - Keep docs concise and operational, not ceremonial.
 

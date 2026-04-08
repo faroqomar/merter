@@ -1,6 +1,6 @@
-# N8N Placeholder
+# N8N Boundary
 
-Phase 0 reserves the N8N orchestration boundary without shipping workflow JSON yet.
+Phase 1 keeps the N8N orchestration boundary reserved without shipping workflow JSON yet.
 
 Reserved flows:
 
@@ -27,4 +27,6 @@ Runtime contract notes:
 
 - Scripts called by N8N must keep stdout machine-readable and send operational logs to stderr only.
 - The current N8N env mirror is defined in [`scripts/_shared/contracts.py`](../scripts/_shared/contracts.py).
-- `Plan.md` also expects `DATA_PATH` in the N8N environment set. That alignment is still open and should be closed before Flow 2 implementation.
+- `DATA_PATH` is required in both `ROOT_REQUIRED_ENV_VARS` and `N8N_ENV_VARS` in [`scripts/_shared/contracts.py`](../scripts/_shared/contracts.py), so contributors must set it in the root `.env`; the template entry already exists in [`.env.example`](../.env.example) and should be overridden from `/absolute/path/to/merter/data` to the operator's real absolute data directory before Flow 2 runs.
+- Flow 2 expects `DATA_PATH` to be writable. The verification command is `mkdir -p "$DATA_PATH/catalogs" && test -w "$DATA_PATH" && test -w "$DATA_PATH/catalogs"`, and `start.sh` also creates the expected data directories during preflight.
+- Flow 1 should treat scraper `source_channel` values as already-canonical durable Telegram peer ID strings from the scraper output, not as usernames that need to be re-normalized downstream. The authoritative scraper output field list lives in `SCRAPER_JSON_FIELDS` in [`scripts/_shared/contracts.py`](../scripts/_shared/contracts.py); the Phase 1 expected format for `source_channel` is a numeric peer ID string such as `-1001234567890`.

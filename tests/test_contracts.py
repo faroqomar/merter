@@ -38,6 +38,11 @@ class ContractTests(unittest.TestCase):
         for env_key in contracts.DASHBOARD_ENV_VARS:
             self.assertIn(env_key, keys)
 
+    def test_n8n_env_contract_includes_data_path_alignment(self) -> None:
+        keys = env_keys(ROOT / ".env.example")
+        self.assertIn("DATA_PATH", contracts.N8N_ENV_VARS)
+        self.assertIn("DATA_PATH", keys)
+
     def test_contract_registry_covers_all_critical_scopes(self) -> None:
         prefixes = {event.split(".", 1)[0] for event in contracts.CRITICAL_LOG_EVENTS}
         self.assertEqual(prefixes, {"python", "n8n", "convex", "dashboard"})
@@ -45,6 +50,10 @@ class ContractTests(unittest.TestCase):
     def test_contract_registry_declares_required_fields(self) -> None:
         for event_name, fields in contracts.CRITICAL_LOG_EVENTS.items():
             self.assertTrue(fields, msg=f"{event_name} should declare required fields")
+
+    def test_contract_registry_includes_phase_one_dedupe_events(self) -> None:
+        self.assertIn("python.telethon_scraper.dedupe_hit", contracts.CRITICAL_LOG_EVENTS)
+        self.assertIn("python.telethon_scraper.dedupe_check_failed", contracts.CRITICAL_LOG_EVENTS)
 
     def test_reserved_routes_and_tables_match_phase_zero_plan(self) -> None:
         self.assertEqual(

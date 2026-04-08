@@ -10,7 +10,7 @@ description: End-to-end QA specialist for the local automation pipeline. Invocat
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/manual-review-publishing.mdc`
 - `.cursor/rules/local-secrets.mdc`

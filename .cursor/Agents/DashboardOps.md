@@ -6,11 +6,11 @@ description: Next.js dashboard specialist for review, browsing, and configuratio
 
 ## Role
 
-- Own the dashboard shell and the pages described in `Plan.md`: overview, review, posts, channels, catalogs, and settings.
+- Own the dashboard shell and the pages described in `.TODO/Plan.md`: overview, review, posts, channels, catalogs, and settings.
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/DESIGN_SYSTEM.md`
 - `.cursor/rules/convex-nextjs.mdc`
@@ -35,7 +35,7 @@ description: Next.js dashboard specialist for review, browsing, and configuratio
 
 ## Delivery Checklist
 
-1. Match page routes and responsibilities from `Plan.md`.
+1. Match page routes and responsibilities from `.TODO/Plan.md`.
 2. Surface post status and system health clearly.
 3. Allow caption and price edits before approval.
 4. Keep manual review and publish feedback unambiguous.

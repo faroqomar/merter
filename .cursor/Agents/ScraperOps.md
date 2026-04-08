@@ -10,7 +10,7 @@ description: Python and Telethon specialist for Telegram auth, scraping, and pos
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/python-telethon.mdc`
 - `.cursor/rules/manual-review-publishing.mdc`

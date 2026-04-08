@@ -1,6 +1,8 @@
 
 
-1. Create a full implementation plan for "{PHASE_OR_TASK}" using @.cursor/Agents/Planner.md. Base it on Plan.md, .cursor/PROJECT_CONTEXT.md, .cursor/DESIGN_SYSTEM.md when UI is involved, and the current repo state. Make the plan decision-complete and phase-aware.
+0. If the task touches Convex, first read `dashboard/AGENTS.md` and `dashboard/convex/_generated/ai/guidelines.md`. Treat them as implementation rules, not optional reference material.
+
+1. Create a full implementation plan for "{PHASE_OR_TASK}" using @.cursor/Agents/Planner.md. Base it on `.TODO/Plan.md`, `.cursor/PROJECT_CONTEXT.md`, `.cursor/DESIGN_SYSTEM.md` when UI is involved, and the current repo state. Make the plan decision-complete and phase-aware.
 
 2. Rewrite and tighten the plan using @.cursor/Agents/orchestrator.md. Pull in the relevant specialists for the scope:
    - @.cursor/Agents/ScraperOps.md for Telegram auth, scraping, posting scripts
@@ -26,8 +28,10 @@
    - desktop-browser testing for operator workflows
    - local testing for scripts, N8N, Convex, Telegram, Gemini, and PDF generation where applicable
 
-8. Now do a system-evolution pass using @.cursor/Agents/orchestrator.md. Identify any drift from Plan.md, missing follow-up tasks, tech debt, design-system drift, logging gaps, test gaps, or documentation gaps related to "{PHASE_OR_TASK}".
+8. Now do a system-evolution pass using @.cursor/Agents/orchestrator.md. Identify any drift from `.TODO/Plan.md`, missing follow-up tasks, tech debt, design-system drift, logging gaps, test gaps, or documentation gaps related to "{PHASE_OR_TASK}".
 
 9. Add everything into one final report and make sure there is no duplication. Group it clearly by implementation status, findings, fixes, remaining risks, and test checklist.
 
-10. Document everything using @.cursor/Agents/DocsKeeper.md. Update all relevant docs and shared context, including Plan.md alignment notes, .cursor/PROJECT_CONTEXT.md, .cursor/DESIGN_SYSTEM.md if UI changed, .cursor/AGENTS.md if routing changed, and any setup, interface, or testing notes introduced during this work.
+10. Document everything using @.cursor/Agents/DocsKeeper.md. Update all relevant docs and shared context, including `.TODO/Plan.md` alignment notes, `.cursor/PROJECT_CONTEXT.md`, `.cursor/DESIGN_SYSTEM.md` if UI changed, `.cursor/AGENTS.md` if routing changed, and any setup, interface, or testing notes introduced during this work.
+
+11. If the task changes Convex setup, schema, or agent guidance, refresh the managed Convex AI files with `npx convex ai-files install` or `npx convex ai-files update`, then re-check `dashboard/AGENTS.md`, `dashboard/CLAUDE.md`, and `dashboard/convex/_generated/ai/guidelines.md`.

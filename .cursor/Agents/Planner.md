@@ -10,7 +10,7 @@ description: Strategic planner for the Wholesale Catalog Automator. Invocation: 
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/AGENTS.md`
 
@@ -24,7 +24,7 @@ description: Strategic planner for the Wholesale Catalog Automator. Invocation: 
 
 - Plan against the actual stack: Python, Telethon, N8N, Convex, Next.js, Gemini, PDF generation, PM2.
 - Keep manual review as a hard gate in MVP plans.
-- Treat WhatsApp as out of scope unless `Plan.md` changes.
+- Treat WhatsApp as out of scope unless `.TODO/Plan.md` changes.
 - Do not invent cloud infrastructure or multi-user requirements.
 - Prefer scaffold-first plans when code does not exist yet.
 

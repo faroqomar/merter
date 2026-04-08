@@ -1,6 +1,6 @@
-# Dashboard App Placeholder
+# Dashboard App Boundary
 
-Phase 0 reserves the dashboard route surface and action-level logging contract without bootstrapping the real Next.js app yet.
+Phase 1 reserves the dashboard route surface and action-level logging contract while postponing Next.js bootstrapping. The phase bump reflects that Phase 1 delivered live scraping and Convex storage contracts; see `.TODO/Plan.md` for the full milestone breakdown.
 
 Reserved routes:
 
@@ -31,3 +31,5 @@ Current status notes:
 - There is no real Next.js dashboard yet. This file reserves routes and action names only.
 - `.cursor/DESIGN_SYSTEM.md` becomes binding when Phase 4 UI implementation starts.
 - Safari and iPhone Simulator validation are deferred until real dashboard pages exist.
+- No design-system code has landed yet.
+- Recommend introducing shared tokens or theme scaffolding in Phase 4 before page-by-page UI work starts.

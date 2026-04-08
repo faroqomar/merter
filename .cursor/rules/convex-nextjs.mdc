@@ -8,14 +8,17 @@ alwaysApply: false
 
 ## Authority
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
+- `dashboard/AGENTS.md`
+- `dashboard/convex/_generated/ai/guidelines.md`
 
 ## Data Layer
 
 - Model the planned tables: `posts`, `flows`, `catalogs`, and `settings`.
 - Keep validators and indexes aligned with the real review, posts, channels, catalogs, and settings pages.
 - Preserve data needed for retries, edits, and publishing audit trails.
+- Follow the generated Convex guidance for validators, bounded queries, public vs internal function registration, and index usage.
 
 ## Status Rules
 

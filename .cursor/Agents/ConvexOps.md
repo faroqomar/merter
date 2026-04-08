@@ -10,10 +10,12 @@ description: Convex schema and function specialist for the dashboard data layer.
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/rules/convex-nextjs.mdc`
 - `.cursor/rules/manual-review-publishing.mdc`
+- `dashboard/AGENTS.md`
+- `dashboard/convex/_generated/ai/guidelines.md`
 
 ## Owns
 
@@ -26,8 +28,10 @@ description: Convex schema and function specialist for the dashboard data layer.
 - Use `source_channel + source_message_id` as the dedupe boundary.
 - Keep post status transitions explicit and auditable.
 - Store local media and PDF paths deterministically.
-- Design for the real dashboard routes in `Plan.md`, not generic examples.
+- Design for the real dashboard routes in `.TODO/Plan.md`, not generic examples.
 - Prefer additive schema evolution if the project grows beyond the scaffold stage.
+- Follow Convex validator, index, bounded-query, and public-vs-internal function rules from the generated Convex guidance file before relying on memory.
+- Prefer Convex MCP or `npx convex dev --once` for deployment-aware verification when local setup work touches the live workspace.
 
 ## Delivery Checklist
 

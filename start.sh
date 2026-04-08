@@ -213,7 +213,7 @@ check_node_version() {
   log_json "INFO" "local.start.node_version_ok" "Node ${raw_version} detected"
 }
 
-log_json "INFO" "local.start.preflight_begin" "Running Phase 0 preflight checks"
+log_json "INFO" "local.start.preflight_begin" "Running local preflight checks"
 
 for command_name in node npm git n8n pm2; do
   if ! check_command "$command_name"; then
@@ -248,12 +248,12 @@ if ! check_root_env_file; then
 fi
 
 cat >&2 <<'EOF'
-{"component":"local.start","event":"local.start.next_steps","level":"INFO","steps":["1. Copy .env.example to .env and fill local values","2. Run python scripts/telethon_auth.py once Phase 1 begins","3. Start N8N after Flow 1 is implemented","4. Start the dashboard after Phase 4 bootstraps Next.js"]}
+{"component":"local.start","event":"local.start.next_steps","level":"INFO","steps":["1. Copy .env.example to .env and fill local values","2. Run the validated Python 3.11+ command against scripts/telethon_auth.py to create the Telethon session","3. Run scripts/telethon_scraper.py manually against a joined source channel to verify media downloads and JSON output","4. Bootstrap Convex from dashboard/ before starting Phase 2 flow work"]}
 EOF
 
 if (( FAILURES > 0 )); then
-  log_json "ERROR" "local.start.preflight_failed" "Phase 0 preflight found blocking issues"
+  log_json "ERROR" "local.start.preflight_failed" "Local preflight found blocking issues"
   exit 1
 fi
 
-log_json "INFO" "local.start.preflight_complete" "Phase 0 preflight checks completed"
+log_json "INFO" "local.start.preflight_complete" "Local preflight checks completed"

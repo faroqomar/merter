@@ -10,7 +10,7 @@ description: Dashboard design system owner for the Wholesale Catalog Automator. 
 
 ## Sources Of Truth
 
-- `Plan.md`
+- `.TODO/Plan.md`
 - `.cursor/PROJECT_CONTEXT.md`
 - `.cursor/DESIGN_SYSTEM.md`
 - `.cursor/rules/ui-design-system.mdc`

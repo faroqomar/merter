@@ -4,6 +4,15 @@
 
 ---
 
+## Current Repo Alignment Notes
+
+- In the current repo state, this spec lives at `.TODO/Plan.md`, and the shared AI-facing docs point here as the active product spec.
+- The shipped Phase 1 code stores Telethon sessions under `.local/telegram/<TELEGRAM_SESSION_NAME>.session`, not in the working directory.
+- The shipped Phase 1 scraper persists `source_channel` as a stable Telegram peer ID string so `source_channel + source_message_id` remains a durable dedupe key even if the operator uses different CLI channel forms.
+- The shipped Phase 1 Convex `posts:create` mutation is intentionally limited to ingestion-safe create states (`scraped`, `processing`, `pending_review`). Later lifecycle transitions remain separate mutations for later phases.
+
+---
+
 ## Table of Contents
 
 1. [Project Summary](#1-project-summary)
@@ -271,7 +280,7 @@ import { v } from "convex/values";
 export default defineSchema({
   posts: defineTable({
     // Source information
-    source_channel:    v.string(),   // e.g. "@turkey_wholesale_casual"
+    source_channel:    v.string(),   // durable source identity; current Phase 1 code uses a canonical Telegram peer ID string
     source_message_id: v.number(),   // Telegram message ID (for deduplication)
     category:          v.union(
                          v.literal("casual"),
@@ -342,7 +351,7 @@ export default defineSchema({
   // ── Channel flow configurations ──────────────────────────────
   flows: defineTable({
     name:              v.string(),   // display name
-    source_channel:    v.string(),   // Telegram channel to watch
+    source_channel:    v.string(),   // Telegram channel to watch; flow config input may be @username or numeric ID
     target_channel:    v.string(),   // your channel to post to
     category:          v.string(),   // casual / dress / home / other
     pricing_type:      v.string(),   // "fixed" | "percentage" | "same"
@@ -699,7 +708,7 @@ asyncio.run(main())
 [
   {
     "source_message_id": 12345,
-    "source_channel": "@turkey_wholesale",
+    "source_channel": "-1001234567890",
     "original_caption": "توب جديد صيفي خامة قطن ...",
     "photo_paths": [
       "/data/media/turkey_wholesale/12345/photo_1.jpg",
@@ -1330,7 +1339,7 @@ python scripts/telethon_auth.py
 - It will ask for your phone number → enter the secondary account number
 - It will send a Telegram code → enter it
 - It will ask for your 2FA password if enabled → enter it
-- It creates a file: `wholesale_session.session` in the current directory
+- It creates a session file under `.local/telegram/` using the configured session stem, for example `.local/telegram/wholesale_session.session`
 - **Keep this file safe — it's your login. Do not share it.**
 
 #### Step 1.2 — Write `telethon_scraper.py`
@@ -1397,7 +1406,7 @@ async def scrape(channel, since_minutes=15):
 
             results.append({
                 'source_message_id': msg.id,
-                'source_channel': channel,
+                'source_channel': '-1001234567890',
                 'original_caption': caption,
                 'photo_paths': photo_paths,
                 'photo_count': len(photo_paths),
@@ -1464,6 +1473,7 @@ Expected output: A JSON array of posts printed to the console.
 
 4. Test by opening Convex dashboard: https://dashboard.convex.dev
    - You should see your `posts` table in the Data tab
+   - `posts:create` should only accept ingestion-safe create statuses, not end-state publish statuses
 
 **✅ Phase 1 Complete Checklist:**
 - [ ] `telethon_auth.py` runs successfully, session file created
@@ -2093,7 +2103,7 @@ Every morning:
 wholesale-automator/
 │
 ├── .env                          ← All environment variables
-├── wholesale_session.session     ← Telegram auth session (keep safe!)
+├── .local/telegram/wholesale_session.session  ← Telegram auth session (keep safe!)
 ├── start.sh                      ← Startup script
 │
 ├── scripts/

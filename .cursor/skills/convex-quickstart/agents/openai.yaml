@@ -1,0 +1,10 @@
+interface:
+  display_name: "Convex Quickstart"
+  short_description: "Start a new Convex app or add Convex to an existing frontend."
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#F97316"
+  default_prompt: "Set up Convex for this project as fast as possible. First decide whether this is a new app or an existing app, then scaffold or integrate Convex. Before finishing, verify the setup by starting the Convex dev server successfully, confirming the local app URL responds, running a small test query against the Convex endpoint, and checking that the Convex dashboard shows the expected project and schema."
+
+policy:
+  allow_implicit_invocation: true
