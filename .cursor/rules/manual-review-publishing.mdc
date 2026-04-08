@@ -1,0 +1,30 @@
+---
+description: Hard rules for approval, status transitions, and publish safety
+globs: ["scripts/**", "dashboard/**", "n8n/**"]
+alwaysApply: false
+---
+
+# Manual Review And Publishing Rules
+
+## Authority
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+
+## MVP Gate
+
+- No post may go live without a manual approval step.
+- Generated caption and price must remain editable before approval.
+- The dashboard approve action must use the publish webhook, not a hidden shortcut.
+
+## Dedupe And State
+
+- Deduplicate by `source_channel + source_message_id`.
+- Keep status changes explicit and auditable.
+- Declined posts remain part of history unless the product plan changes.
+
+## Publish Safety
+
+- Publish to Telegram first, then optional Facebook behavior if enabled.
+- Record downstream IDs and timestamps after successful operations.
+- Partial failure paths must be visible and recoverable.

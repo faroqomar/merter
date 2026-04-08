@@ -1,0 +1,44 @@
+---
+description: Design system rules for the Next.js operator dashboard
+globs: ["dashboard/app/**/*.ts", "dashboard/app/**/*.tsx", "dashboard/components/**/*.ts", "dashboard/components/**/*.tsx", "dashboard/styles/**/*.css", "dashboard/**/*.css"]
+alwaysApply: false
+---
+
+# UI Design System Rules
+
+## Authority
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+- `DESIGN_SYSTEM.md`
+
+## Design Direction
+
+- Build a light-first operator dashboard with warm neutrals and strong status clarity.
+- Prioritize scan speed, edit speed, and approval confidence.
+- Avoid decorative hero-section aesthetics, glassmorphism, or loud gradients.
+
+## Tokens
+
+- Prefer shared CSS variables or Tailwind theme tokens derived from `DESIGN_SYSTEM.md`.
+- Keep status colors consistent across badges, charts, pills, buttons, and toasts.
+- Use tabular numerals where prices, counts, or dates need alignment.
+
+## Layout
+
+- Overview should surface system health and queue pressure first.
+- Review must preserve the source-vs-generated split.
+- Posts and channels screens should favor dense but readable scanning patterns.
+- Settings should separate routine controls from dangerous actions clearly.
+
+## Interaction
+
+- Primary actions must be visually dominant without overpowering the page.
+- Motion should be short and functional.
+- Focus rings and keyboard hints are required for the review workflow.
+- Do not rely on color alone for status or validation.
+
+## Content Handling
+
+- Use typography and spacing that can handle English UI plus Turkish and Arabic content previews.
+- Preserve image ratios and keep gallery controls subtle.

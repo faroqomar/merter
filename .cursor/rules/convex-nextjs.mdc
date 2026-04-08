@@ -1,0 +1,35 @@
+---
+description: Rules for Convex data modeling and Next.js dashboard work
+globs: ["dashboard/convex/**/*.ts", "dashboard/app/**/*.ts", "dashboard/app/**/*.tsx", "dashboard/components/**/*.ts", "dashboard/components/**/*.tsx"]
+alwaysApply: false
+---
+
+# Convex And Next.js Rules
+
+## Authority
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+
+## Data Layer
+
+- Model the planned tables: `posts`, `flows`, `catalogs`, and `settings`.
+- Keep validators and indexes aligned with the real review, posts, channels, catalogs, and settings pages.
+- Preserve data needed for retries, edits, and publishing audit trails.
+
+## Status Rules
+
+- Use explicit status transitions.
+- `pending_review` is the default post state after AI and pricing are applied.
+- Published records must keep publish result metadata.
+
+## Dashboard Rules
+
+- Match the App Router routes in `Plan.md`.
+- Build operator-focused pages, not generic admin templates.
+- The review page must support compare, edit, approve, and decline actions.
+
+## Integration
+
+- Keep webhook payloads, Convex mutations, and UI actions consistent.
+- Store stable local paths for media and catalogs when the plan requires them.

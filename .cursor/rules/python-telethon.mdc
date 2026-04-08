@@ -1,0 +1,36 @@
+---
+description: Rules for Telegram auth, scraping, and posting scripts
+globs: ["scripts/**/*.py", "**/telethon_*.py", "**/telegram_post.py"]
+alwaysApply: false
+---
+
+# Python And Telethon Rules
+
+## Authority
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+
+## Script Contracts
+
+- Scripts called by N8N must use stable CLI flags and deterministic stdout.
+- Prefer JSON output for machine-to-machine boundaries.
+- Do not mix human-readable logging into JSON stdout without an explicit flag.
+
+## Telegram Safety
+
+- Use a dedicated secondary Telegram account.
+- Do not re-run authentication flows from scraper or poster scripts.
+- Respect conservative polling intervals to reduce rate-limit and ban risk.
+
+## Data Handling
+
+- Download media under `data/media/<channel>/<message_id>/`.
+- Preserve `source_channel`, `source_message_id`, `photo_paths`, `photo_count`, `original_caption`, `original_price`, and `scraped_at`.
+- Price extraction must tolerate Turkish, Arabic, and USD-style patterns.
+
+## Publish Behavior
+
+- Single photo posts send one image with caption.
+- Multi-photo posts send an album and keep the caption on the first item.
+- Return publish result data needed by Convex updates.

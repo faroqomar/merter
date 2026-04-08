@@ -1,0 +1,36 @@
+---
+description: Rules for N8N workflows, schedules, and webhooks
+globs: ["n8n/**/*.json", "n8n/**/*.md", "**/*workflow*"]
+alwaysApply: false
+---
+
+# N8N Automation Rules
+
+## Authority
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+
+## Flow Design
+
+- Flow 1 ingests and prepares posts for review only.
+- Flow 2 generates and sends the daily catalog.
+- Flow 3 publishes approved content and records the result.
+
+## Boundary Rules
+
+- N8N orchestrates; Convex stores durable workflow state.
+- Webhook payloads must be explicit and versionable.
+- Retries must be safe against duplicate deliveries and partial failure.
+
+## Environment Use
+
+- Read keys, URLs, and absolute script paths from env vars.
+- Keep localhost ports explicit.
+- Avoid hidden dependencies on a cloud runtime.
+
+## Failure Handling
+
+- Flow failures should be operator-visible.
+- AI failure must not block ingestion into review.
+- Publish-state updates should happen only after downstream publish attempts complete.

@@ -1,0 +1,28 @@
+---
+description: Rules for PDF catalog generation and catalog records
+globs: ["scripts/generate_pdf.py", "dashboard/app/catalogs/**/*.ts", "dashboard/app/catalogs/**/*.tsx", "dashboard/convex/catalogs.ts"]
+alwaysApply: false
+---
+
+# Catalog PDF Rules
+
+## Authority
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+
+## Output
+
+- Generate A4 PDFs under `data/catalogs/`.
+- Use an Arabic-capable font and tolerate mixed-language text.
+- Use the first photo as the catalog image unless the plan changes.
+
+## Selection
+
+- Daily catalog runs against the intended 24-hour window.
+- Only include posts not already marked as catalogued.
+
+## Record Keeping
+
+- Create a catalog record with date, path, counts, and send timestamp.
+- Do not mark posts as catalogued before file generation and send steps succeed.

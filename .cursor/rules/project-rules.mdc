@@ -1,0 +1,38 @@
+---
+description: Core project rules for the Wholesale Catalog Automator
+alwaysApply: true
+---
+
+# Wholesale Catalog Automator Rules
+
+## Required References
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+- `DESIGN_SYSTEM.md` for dashboard UI work
+- `AGENTS.md`
+- relevant `.cursor/Agents/` and `.cursor/skills/` files for the subsystem being touched
+
+## Project Shape
+
+- Local-first personal automation system
+- Python + Telethon scripts for Telegram access
+- N8N for scheduling and orchestration
+- Convex for the structured data layer
+- Next.js + Tailwind for the dashboard
+- Gemini for caption rewriting
+- `fpdf2` and Arabic-capable fonts for daily PDF catalogs
+
+## Core Constraints
+
+- Manual review is required before publishing in MVP.
+- Deduplication is based on `source_channel + source_message_id`.
+- WhatsApp is deferred and must stay out of MVP implementation unless the product plan changes.
+- The repo may start as scaffolding; build the correct structure instead of assuming missing files exist.
+- Keep secrets, tokens, and Telegram session files out of tracked files.
+
+## Routing
+
+- Use the specialist agent that matches the touched subsystem.
+- Use `orchestrator` only for work spanning multiple subsystems.
+- Update `PROJECT_CONTEXT.md` and `AGENTS.md` when shared assumptions change.

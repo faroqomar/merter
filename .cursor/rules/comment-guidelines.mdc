@@ -1,0 +1,16 @@
+---
+description: Comment only when context, constraints, or non-obvious logic need explanation
+alwaysApply: true
+---
+
+# Comment Guidelines
+
+## Authority
+
+- `Plan.md`
+- `PROJECT_CONTEXT.md`
+
+- Prefer self-explanatory code and compact docs.
+- Add comments for workflow constraints, unusual file-path behavior, fallback logic, or operator safety rules.
+- Do not add comments that restate obvious assignments or control flow.
+- Keep comments in English and tie them to the real product behavior in `Plan.md`.
