@@ -53,9 +53,11 @@ Convex AI files and agent workflow:
 Current follow-up notes:
 
 - `posts:markPosted`, `posts:decline`, `posts:updateContent`, `posts:markCatalogIncluded`, `posts:getPendingReview`, `posts:getAll`, `posts:getByDateRange`, and `posts:getStats` remain reserved for later phases.
-- The shipped Phase 2 Flow 1 template targets [`posts:create`](./posts.ts) as the automatic ingestion mutation and writes review-ready records with `status: "pending_review"`.
+- The shipped Phase 3 Flow 1 template targets [`posts:create`](./posts.ts) as the automatic ingestion mutation and writes review-ready records with `status: "pending_review"`.
 - In this README, `pricing fields` means the created record carries `original_price`, `original_currency`, `price_found`, `my_price`, and `pricing_formula`.
-- In this README, `Phase 2 AI fallback markers` means `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason = "phase_2_gemini_deferred"`.
+- In this README, `Phase 3 AI success markers` means `generated_caption` came from Gemini with `ai_failed = false`.
+- In this README, `Phase 3 AI fallback markers` means `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason` is an explicit runtime reason such as `price_missing_for_ai` or `gemini_http_error`.
+- `posts:create` now returns `status`, `ai_failed`, and optional `failure_reason` in addition to `success`, `deduped`, and `post_id`, so N8N save-path logs can report the review state without re-fetching the row.
 - Dashboard action events remain reserved only until the real review and catalog UI lands.
 - Dashboard review, publish, and catalog UI work still belongs in later phases.
 - Current dashboard tests cover helper logic and log-shape behavior only; handler-level tests and live Convex acceptance are still follow-up work.

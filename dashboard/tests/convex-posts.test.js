@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { emitConvexLog, logConvexEvent } from "../convex/logging.js";
-import { buildSourceTupleKey, normalizeCreateArgs } from "../convex/posts.logic.js";
+import { buildCreateResult, buildSourceTupleKey, normalizeCreateArgs } from "../convex/posts.logic.js";
 
 test("buildSourceTupleKey keeps the dedupe boundary stable", () => {
   assert.equal(buildSourceTupleKey("@source", 12345), "@source\u000012345");
@@ -102,6 +102,25 @@ test("normalizeCreateArgs rejects empty photo lists", () => {
       }, now),
     /photo_paths must contain at least one item/,
   );
+});
+
+test("buildCreateResult keeps the save response shape stable", () => {
+  const result = buildCreateResult({
+    postId: "post_123",
+    status: "pending_review",
+    aiFailed: true,
+    failureReason: "gemini_http_error",
+    deduped: false,
+  });
+
+  assert.deepEqual(result, {
+    success: true,
+    deduped: false,
+    post_id: "post_123",
+    status: "pending_review",
+    ai_failed: true,
+    failure_reason: "gemini_http_error",
+  });
 });
 
 test("emitConvexLog returns structured log records", () => {

@@ -11,7 +11,7 @@
 - The shipped Phase 1 scraper persists `source_channel` as a stable Telegram peer ID string so `source_channel + source_message_id` remains a durable dedupe key even if the operator uses different CLI channel forms.
 - The shipped Phase 1 Convex `posts:create` mutation is intentionally limited to ingestion-safe create states (`scraped`, `processing`, `pending_review`). Later lifecycle transitions remain separate mutations for later phases.
 - The shipped Phase 2 repo state now includes a committed Flow 1 template at `n8n/flows/flow1_ingest_template.json` plus `n8n/README.md` import and recovery notes.
-- The shipped Phase 2 workflow intentionally keeps Gemini out of the live execution path until Phase 3; current ingestion saves `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason = "phase_2_gemini_deferred"` so review intake remains non-blocking.
+- The shipped Phase 3 workflow now includes Gemini in the live Flow 1 path for AI-eligible posts (posts with a non-empty normalized caption plus usable pricing), while fallback writes still save `generated_caption = original_caption`, `ai_failed = true`, and an explicit runtime `failure_reason` so review intake remains non-blocking.
 - The supported N8N pricing env contract is `DEFAULT_MARGIN` plus `DEFAULT_MARGIN_TYPE`. `MY_MARGIN` is not part of the shipped contract.
 - `start.sh` now treats quoted env values and `export KEY=...` lines as valid local `.env` input, matching the Python env loader behavior.
 
@@ -311,6 +311,8 @@ export default defineSchema({
     generated_caption: v.string(),
     my_price:          v.number(),
     pricing_formula:   v.string(),   // e.g. "fixed+5" or "pct+10"
+    ai_failed:         v.boolean(),  // did Phase 3 AI generation fall back?
+    failure_reason:    v.optional(v.string()),
 
     // Status tracking
     status: v.union(
@@ -1493,7 +1495,7 @@ Expected output: A JSON array of posts printed to the console.
 
 **Goal:** N8N is running, Flow 1 is built, posts arrive in Convex automatically every 15 minutes.
 
-**Current repo note:** the shipped repo now includes a reusable Flow 1 template export under `n8n/flows/flow1_ingest_template.json`. In the current implementation, pricing is active in Phase 2 but Gemini remains deferred until Phase 3, so Flow 1 writes review-ready fallback records instead of AI-generated captions.
+**Current repo note:** the shipped repo now includes a reusable Flow 1 template export under `n8n/flows/flow1_ingest_template.json`. In the current implementation, pricing remains active in Flow 1 and Gemini now runs for AI-eligible posts, while Flow 1 still writes review-ready fallback records whenever AI is skipped or fails.
 
 #### Step 2.1 — Start N8N
 
@@ -1561,7 +1563,7 @@ Add all variables from Section 14.
 
 ### Phase 3 — AI Integration (Day 6)
 
-**Goal:** Gemini API is integrated into Flow 1. Every post in Convex has a real AI-generated caption.
+**Goal:** Gemini API is integrated into Flow 1. Every AI-eligible post (non-empty normalized caption plus usable pricing) in Convex gets a real AI-generated caption, while fallback posts still save safely to review.
 
 #### Step 3.1 — Test the Gemini API Manually
 
@@ -1602,12 +1604,12 @@ You should get a JSON response with the generated text.
 4. Add **Set** node after Gemini to extract the text:
    - `generated_caption` = `{{ $json.candidates[0].content.parts[0].text }}`
 
-#### Step 3.3 — Add Pricing Formula to Set Node
+#### Step 3.3 — Keep Pricing In The Existing Review-Payload Step
 
-In the same Set node, add:
-```
-my_price = {{ Number($json.original_price) + Number($env.DEFAULT_MARGIN) }}
-```
+Pricing already lands in the shipped Phase 2 Flow 1 template. In Phase 3:
+- keep `my_price` and `pricing_formula` in the existing review-payload build step
+- do not duplicate pricing logic inside the Gemini extraction node
+- only call Gemini after the final `my_price` for the post is already known
 
 #### Step 3.4 — Update the Convex Save Node
 
@@ -1623,7 +1625,7 @@ Run the workflow manually. Check in Convex that:
 **✅ Phase 3 Complete Checklist:**
 - [ ] Gemini API called successfully from N8N
 - [ ] Generated captions in Arabic appear in Convex posts
-- [ ] Pricing formula is applied correctly
+- [ ] Existing pricing formula is still applied correctly
 - [ ] Flow runs end-to-end without errors
 - [ ] Error handling: if Gemini fails, post still saves with original caption
 
@@ -2227,7 +2229,7 @@ wholesale-automator/
 | Convex free tier limits reached | Low | Medium | Free tier: 1GB storage, 1M rows. At 50 posts/day, you reach 1M rows in 55 years. Not a real risk. |
 | Photo storage fills disk | Medium (long-term) | Low | Add a monthly cleanup job that deletes media older than 60 days. Files are already in Telegram — you don't need local copies indefinitely. |
 | AI generates wrong language | Low | Low | Test your prompts carefully. Add explicit language instruction to every prompt. Review queue lets you catch and fix this before posting. |
-| Duplicate posts in queue | Low | Low | Deduplication by `source_message_id` prevents this. Implemented in Phase 9. |
+| Duplicate posts in queue | Low | Low | Deduplication by `source_channel + source_message_id` is already implemented in Convex, with scraper-side precheck reducing unnecessary work before the authoritative insert. |
 
 ---
 

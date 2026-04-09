@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -17,6 +18,77 @@ class N8NFlowTemplateTests(unittest.TestCase):
         cls.flow = json.loads(FLOW_PATH.read_text())
         cls.nodes = {node["name"]: node for node in cls.flow["nodes"]}
 
+    def run_code_node(
+        self,
+        node_name: str,
+        *,
+        json_payload: dict,
+        env: dict | None = None,
+        linked_nodes: dict | None = None,
+        items: list[dict] | None = None,
+    ) -> dict:
+        code = self.nodes[node_name]["parameters"]["jsCode"]
+        script = f"""
+const fn = new Function("$json", "$env", "$", "items", "console", {json.dumps(code)});
+const linkedNodes = {json.dumps(linked_nodes or {})};
+const logs = [];
+function recordLog(...values) {{
+  logs.push(values.map((value) => String(value)).join(" "));
+}}
+const consoleMock = {{
+  log: recordLog,
+  warn: recordLog,
+  error: recordLog,
+  info: recordLog,
+  debug: recordLog,
+  trace: recordLog,
+}};
+function $(name) {{
+  const linked = linkedNodes[name];
+  if (!linked) {{
+    throw new Error(`Missing linked node: ${{name}}`);
+  }}
+  return {{
+    first() {{
+      return {{ json: linked.firstJson ?? linked.itemJson }};
+    }},
+    item: {{
+      json: linked.itemJson ?? linked.firstJson,
+    }},
+  }};
+}}
+const result = fn(
+  {json.dumps(json_payload)},
+  {json.dumps(env or {})},
+  $,
+  {json.dumps(items or [{"json": json_payload}])},
+  consoleMock,
+);
+process.stdout.write(JSON.stringify({{ result, logs }}));
+"""
+        try:
+            completed = subprocess.run(
+                ["node", "-e", script],
+                check=True,
+                capture_output=True,
+                text=True,
+                cwd=ROOT,
+                timeout=10,
+            )
+        except subprocess.CalledProcessError as exc:
+            self.fail(
+                "Node code execution failed with "
+                f"return code {exc.returncode}\nSTDOUT:\n{exc.stdout}\nSTDERR:\n{exc.stderr}"
+            )
+        except subprocess.TimeoutExpired as exc:
+            stdout = exc.stdout.decode() if isinstance(exc.stdout, bytes) else exc.stdout
+            stderr = exc.stderr.decode() if isinstance(exc.stderr, bytes) else exc.stderr
+            self.fail(
+                "Node code execution timed out after 10s\n"
+                f"STDOUT:\n{stdout}\nSTDERR:\n{stderr}"
+            )
+        return json.loads(completed.stdout)
+
     def test_flow1_template_has_importable_top_level_id(self) -> None:
         self.assertEqual(self.flow["id"], "5c7568b5-f1e8-4ed3-b111-5e6f44a77e2d")
 
@@ -31,6 +103,11 @@ class N8NFlowTemplateTests(unittest.TestCase):
             "No Posts?",
             "Split In Batches",
             "Build Review Payload",
+            "Build AI Prompt",
+            "AI Eligible?",
+            "Gemini Request",
+            "Normalize Gemini Result",
+            "AI Failed?",
             "Log AI Fallback",
             "Save To Convex",
             "Log Saved To Review",
@@ -49,40 +126,139 @@ class N8NFlowTemplateTests(unittest.TestCase):
         self.assertIn("--since=\"15m\"", command)
         self.assertIn("--output=\"json\"", command)
 
-    def test_build_review_payload_captures_phase_two_fallback(self) -> None:
+    def test_build_review_payload_keeps_pricing_in_pre_ai_step(self) -> None:
         code = self.nodes["Build Review Payload"]["parameters"]["jsCode"]
         self.assertIn("$env.DEFAULT_MARGIN_TYPE", code)
         self.assertIn("$env.DEFAULT_MARGIN", code)
         self.assertIn("const pricingType = config.pricing_type || defaultPricingType", code)
-        self.assertIn("generated_caption: post.original_caption", code)
+        self.assertIn("generated_caption: originalCaption", code)
         self.assertIn("status: 'pending_review'", code)
-        self.assertIn("ai_failed: true", code)
-        self.assertIn("failure_reason: 'phase_2_gemini_deferred'", code)
+        self.assertIn("ai_failed: false", code)
         self.assertIn("pricingFormula = 'unpriced'", code)
         self.assertIn("case 'fixed'", code)
         self.assertIn("case 'percentage'", code)
         self.assertIn("case 'same'", code)
 
+    def test_build_ai_prompt_adds_prompt_text_and_skip_reasons(self) -> None:
+        code = self.nodes["Build AI Prompt"]["parameters"]["jsCode"]
+        self.assertIn("normalized_original_caption", code)
+        self.assertIn("ai_prompt_text", code)
+        self.assertIn("price_missing_for_ai", code)
+        self.assertIn("empty_original_caption", code)
+        self.assertIn("slice(0, 2000)", code)
+        self.assertIn("ai_style_prompt", code)
+
+    def test_build_ai_prompt_marks_unpriced_items_ineligible(self) -> None:
+        result = self.run_code_node(
+            "Build AI Prompt",
+            json_payload={
+                "category": "casual",
+                "my_price": 0,
+                "price_found": False,
+                "original_caption": "  Cotton set   with   relaxed fit  ",
+                "generated_caption": "fallback",
+                "ai_style_prompt": "  Keep it lively.  ",
+            },
+        )
+        payload = result["result"][0]["json"]
+        self.assertFalse(payload["ai_eligible"])
+        self.assertTrue(payload["ai_failed"])
+        self.assertEqual(payload["failure_reason"], "price_missing_for_ai")
+        self.assertIn("Original caption: Cotton set with relaxed fit", payload["ai_prompt_text"])
+        self.assertIn("Additional style instructions:\nKeep it lively.", payload["ai_prompt_text"])
+
+    def test_normalize_gemini_result_uses_generated_caption_on_success(self) -> None:
+        linked_payload = {
+            "source_channel": "-100123",
+            "source_message_id": 42,
+            "original_caption": "fallback caption",
+            "generated_caption": "fallback caption",
+            "ai_failed": False,
+        }
+        result = self.run_code_node(
+            "Normalize Gemini Result",
+            json_payload={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": "  السعر: $27\nقطعة مميزة\nللطلب تواصل معنا 📩  ",
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            linked_nodes={"Build AI Prompt": {"itemJson": linked_payload}},
+        )
+        payload = result["result"][0]["json"]
+        self.assertEqual(payload["generated_caption"], "السعر: $27\nقطعة مميزة\nللطلب تواصل معنا 📩")
+        self.assertFalse(payload["ai_failed"])
+        self.assertIsNone(payload.get("failure_reason"))
+        self.assertEqual(result["logs"], [])
+
+    def test_normalize_gemini_result_falls_back_and_logs_failed_event(self) -> None:
+        linked_payload = {
+            "source_channel": "-100123",
+            "source_message_id": 42,
+            "original_caption": "fallback caption",
+            "generated_caption": "fallback caption",
+            "ai_failed": False,
+        }
+        result = self.run_code_node(
+            "Normalize Gemini Result",
+            json_payload={"error": {"message": "429 Too Many Requests"}},
+            linked_nodes={"Build AI Prompt": {"itemJson": linked_payload}},
+        )
+        payload = result["result"][0]["json"]
+        self.assertEqual(payload["generated_caption"], "fallback caption")
+        self.assertTrue(payload["ai_failed"])
+        self.assertEqual(payload["failure_reason"], "gemini_http_error")
+        self.assertEqual(len(result["logs"]), 1)
+        log_payload = json.loads(result["logs"][0])
+        self.assertEqual(log_payload["event"], "n8n.flow1.ingest.failed")
+        self.assertEqual(log_payload["source_channel"], "-100123")
+        self.assertEqual(log_payload["reason"], "gemini_http_error")
+
     def test_flow1_template_emits_structured_logging_events(self) -> None:
         trigger_code = self.nodes["Log Triggered"]["parameters"]["jsCode"]
+        normalize_code = self.nodes["Normalize Gemini Result"]["parameters"]["jsCode"]
         fallback_code = self.nodes["Log AI Fallback"]["parameters"]["jsCode"]
         saved_code = self.nodes["Log Saved To Review"]["parameters"]["jsCode"]
         self.assertIn("n8n.flow1.ingest.triggered", trigger_code)
+        self.assertIn("n8n.flow1.ingest.failed", normalize_code)
         self.assertIn("n8n.flow1.ingest.ai_fallback", fallback_code)
         self.assertIn("n8n.flow1.ingest.saved_to_review", saved_code)
         self.assertIn("console.log(JSON.stringify", trigger_code)
+        self.assertIn("console.log(JSON.stringify", normalize_code)
         self.assertIn("console.log(JSON.stringify", fallback_code)
         self.assertIn("console.log(JSON.stringify", saved_code)
+        self.assertIn("ai_failed", saved_code)
+        self.assertIn("deduped", saved_code)
 
     def test_flow1_template_writes_to_posts_create(self) -> None:
         body = self.nodes["Save To Convex"]["parameters"]["jsonBody"]
         self.assertIn("posts:create", body)
+        self.assertIn("generated_caption: $json.generated_caption", body)
+        self.assertIn("failure_reason: $json.failure_reason", body)
+        self.assertNotIn("ai_prompt_text", body)
+        self.assertNotIn("normalized_original_caption", body)
+        self.assertNotIn("ai_eligible", body)
+
+    def test_gemini_request_uses_api_key_prompt_text_and_timeout(self) -> None:
+        gemini = self.nodes["Gemini Request"]
+        self.assertEqual(gemini["onError"], "continueRegularOutput")
+        self.assertIn("$env.GEMINI_API_KEY", gemini["parameters"]["url"])
+        self.assertIn("$json.ai_prompt_text", gemini["parameters"]["jsonBody"])
+        self.assertEqual(gemini["parameters"]["options"]["timeout"], 30000)
 
     def test_flow1_template_declares_required_env_metadata(self) -> None:
         required = set(self.flow["meta"]["requiresEnv"])
         self.assertEqual(
             required,
             {
+                "GEMINI_API_KEY",
                 "CONVEX_URL",
                 "CONVEX_API_KEY",
                 "SCRIPTS_PATH",

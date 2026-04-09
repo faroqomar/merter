@@ -28,7 +28,7 @@
    - desktop-browser testing for operator workflows
    - local testing for scripts, N8N, Convex, Telegram, Gemini, and PDF generation where applicable
 
-8. Now do a system-evolution pass using @.cursor/Agents/orchestrator.md. Identify any drift from `.TODO/Plan.md`, missing follow-up tasks, tech debt, design-system drift, logging gaps, test gaps, or documentation gaps related to "{PHASE_OR_TASK}".
+8. Now do a system-evolution pass using @.cursor/Agents/orchestrator.md. Identify any drift from `.TODO/Plan.md`, missing follow-up tasks, tech debt, design-system drift, logging gaps, test gaps, or documentation gaps related to this session.
 
 9. Add everything into one final report and make sure there is no duplication. Group it clearly by implementation status, findings, fixes, remaining risks, and test checklist.
 

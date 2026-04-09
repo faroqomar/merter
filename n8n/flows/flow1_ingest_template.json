@@ -57,6 +57,10 @@
             {
               "name": "pricing_value",
               "value": "5"
+            },
+            {
+              "name": "ai_style_prompt",
+              "value": ""
             }
           ],
           "boolean": [
@@ -153,7 +157,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const post = $json;\nconst config = $('Flow Config').first().json;\nconst defaultPricingType = $env.DEFAULT_MARGIN_TYPE || 'fixed';\nconst defaultPricingValue = Number($env.DEFAULT_MARGIN || 0);\nconst pricingType = config.pricing_type || defaultPricingType;\nconst pricingValueRaw = config.pricing_value;\nconst parsedPricingValue = Number(pricingValueRaw);\nconst pricingValue = Number.isFinite(parsedPricingValue) ? parsedPricingValue : defaultPricingValue;\nconst originalPrice = Number(post.original_price || 0);\nconst priceFound = Boolean(post.price_found);\nlet myPrice = 0;\nlet pricingFormula = 'unpriced';\nif (priceFound) {\n  switch (pricingType) {\n    case 'fixed':\n      myPrice = originalPrice + pricingValue;\n      pricingFormula = `fixed+${pricingValue}`;\n      break;\n    case 'percentage':\n      myPrice = Math.round(originalPrice * (1 + pricingValue / 100) * 100) / 100;\n      pricingFormula = `percentage+${pricingValue}`;\n      break;\n    case 'same':\n      myPrice = originalPrice;\n      pricingFormula = 'same';\n      break;\n    default:\n      throw new Error(`Unsupported pricing_type: ${pricingType}`);\n  }\n}\nreturn [{\n  json: {\n    source_channel: post.source_channel,\n    source_message_id: post.source_message_id,\n    category: config.category,\n    target_channel: config.target_channel,\n    photo_paths: post.photo_paths,\n    photo_count: post.photo_count,\n    original_caption: post.original_caption,\n    original_price: post.original_price,\n    price_found: post.price_found,\n    original_currency: post.original_currency,\n    generated_caption: post.original_caption,\n    my_price: myPrice,\n    pricing_formula: pricingFormula,\n    status: 'pending_review',\n    facebook_enabled: Boolean(config.facebook_enabled),\n    scraped_at: post.scraped_at,\n    ai_failed: true,\n    failure_reason: 'phase_2_gemini_deferred'\n  }\n}];"
+        "jsCode": "const post = $json;\nconst config = $('Flow Config').first().json;\nconst defaultPricingType = $env.DEFAULT_MARGIN_TYPE || 'fixed';\nconst defaultPricingValue = Number($env.DEFAULT_MARGIN || 0);\nconst pricingType = config.pricing_type || defaultPricingType;\nconst pricingValueRaw = config.pricing_value;\nconst parsedPricingValue = Number(pricingValueRaw);\nconst pricingValue = Number.isFinite(parsedPricingValue) ? parsedPricingValue : defaultPricingValue;\nconst originalPrice = Number(post.original_price || 0);\nconst priceFound = Boolean(post.price_found);\nconst originalCaption = typeof post.original_caption === 'string' ? post.original_caption : '';\nlet myPrice = 0;\nlet pricingFormula = 'unpriced';\nif (priceFound) {\n  switch (pricingType) {\n    case 'fixed':\n      myPrice = originalPrice + pricingValue;\n      pricingFormula = `fixed+${pricingValue}`;\n      break;\n    case 'percentage':\n      myPrice = Math.round(originalPrice * (1 + pricingValue / 100) * 100) / 100;\n      pricingFormula = `percentage+${pricingValue}`;\n      break;\n    case 'same':\n      myPrice = originalPrice;\n      pricingFormula = 'same';\n      break;\n    default:\n      throw new Error(`Unsupported pricing_type: ${pricingType}`);\n  }\n}\nreturn [{\n  json: {\n    source_channel: post.source_channel,\n    source_message_id: post.source_message_id,\n    category: config.category,\n    target_channel: config.target_channel,\n    photo_paths: post.photo_paths,\n    photo_count: post.photo_count,\n    original_caption: originalCaption,\n    original_price: post.original_price,\n    price_found: priceFound,\n    original_currency: post.original_currency,\n    generated_caption: originalCaption,\n    my_price: myPrice,\n    pricing_formula: pricingFormula,\n    status: 'pending_review',\n    facebook_enabled: Boolean(config.facebook_enabled),\n    scraped_at: post.scraped_at,\n    ai_failed: false,\n    ai_style_prompt: typeof config.ai_style_prompt === 'string' ? config.ai_style_prompt.trim() : ''\n  }\n}];"
       },
       "id": "build_review_payload",
       "name": "Build Review Payload",
@@ -166,6 +170,104 @@
     },
     {
       "parameters": {
+        "jsCode": "function normalizeWhitespace(input) {\n  return typeof input === 'string' ? input.replace(/\\s+/g, ' ').trim() : '';\n}\n\nfunction categoryPrompt(category) {\n  switch (category) {\n    case 'casual':\n      return 'This is casual / everyday clothing. Tone: friendly, accessible, fun. Mention: variety of sizes available, comfortable fabric, everyday wear.';\n    case 'dress':\n      return 'This is women\\'s dresses / formal wear. Tone: elegant, aspirational, confident. Mention: occasion suitability, elegant cut, and quality fabric.';\n    case 'home':\n      return 'This is home / loungewear. Tone: comfortable, cozy, family-friendly. Mention: soft fabric, relaxed fit, and family-size comfort.';\n    default:\n      return 'Keep the tone natural, product-focused, and sale-ready.';\n  }\n}\n\nconst payload = { ...$json };\nconst normalizedOriginalCaption = normalizeWhitespace(payload.original_caption);\nconst stylePrompt = normalizeWhitespace(payload.ai_style_prompt);\nlet failureReason;\nlet aiEligible = true;\n\nif (!normalizedOriginalCaption) {\n  aiEligible = false;\n  failureReason = 'empty_original_caption';\n} else if (!Boolean(payload.price_found) || Number(payload.my_price || 0) <= 0) {\n  aiEligible = false;\n  failureReason = 'price_missing_for_ai';\n}\n\nconst promptSections = [\n  'You are a social media copywriter for a wholesale clothing reseller in Turkey.',\n  'Your job is to write short, engaging product captions for Telegram and Facebook.',\n  'Rules:\\n- Write in Arabic\\n- Keep the caption under 6 lines\\n- Mention the price clearly using the final resale price\\n- Do not mention the original supplier\\n- Sound natural and energetic\\n- End with: للطلب تواصل معنا 📩',\n  categoryPrompt(payload.category),\n];\n\nif (stylePrompt) {\n  promptSections.push(`Additional style instructions:\\n${stylePrompt}`);\n}\n\npromptSections.push(\n  `Original caption: ${normalizedOriginalCaption.slice(0, 2000)}`,\n  `Category: ${payload.category}`,\n  `My selling price: $${payload.my_price}`,\n  'Write the new caption now:'\n);\n\nreturn [{\n  json: {\n    ...payload,\n    normalized_original_caption: normalizedOriginalCaption,\n    ai_prompt_text: promptSections.join('\\n\\n'),\n    ai_eligible: aiEligible,\n    ai_failed: aiEligible ? false : true,\n    failure_reason: failureReason,\n    generated_caption: aiEligible ? payload.generated_caption : payload.original_caption,\n  }\n}];"
+      },
+      "id": "build_ai_prompt",
+      "name": "Build AI Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{String($json.ai_eligible)}}",
+              "operation": "equal",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "id": "ai_eligible",
+      "name": "AI Eligible?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        820,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + $env.GEMINI_API_KEY}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{({ contents: [{ parts: [{ text: $json.ai_prompt_text }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 300, topP: 0.9 } })}}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "gemini_request",
+      "name": "Gemini Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        -80
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $('Build AI Prompt').item.json;\nconst response = $json;\n\nfunction logGeminiFailure(reason) {\n  console.log(JSON.stringify({\n    component: 'n8n.flow1',\n    event: 'n8n.flow1.ingest.failed',\n    level: 'ERROR',\n    timestamp: new Date().toISOString(),\n    source_channel: payload.source_channel,\n    reason,\n  }));\n}\n\nif (response && response.error) {\n  const reason = 'gemini_http_error';\n  logGeminiFailure(reason);\n  return [{\n    json: {\n      ...payload,\n      generated_caption: payload.original_caption,\n      ai_failed: true,\n      failure_reason: reason,\n    }\n  }];\n}\n\nconst body = response.data ?? response.body ?? response;\nconst generatedText = body?.candidates?.[0]?.content?.parts?.[0]?.text;\nif (typeof generatedText !== 'string') {\n  const reason = 'gemini_invalid_response';\n  logGeminiFailure(reason);\n  return [{\n    json: {\n      ...payload,\n      generated_caption: payload.original_caption,\n      ai_failed: true,\n      failure_reason: reason,\n    }\n  }];\n}\n\nconst trimmed = generatedText.trim();\nif (!trimmed) {\n  const reason = 'gemini_empty_output';\n  logGeminiFailure(reason);\n  return [{\n    json: {\n      ...payload,\n      generated_caption: payload.original_caption,\n      ai_failed: true,\n      failure_reason: reason,\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    ...payload,\n    generated_caption: trimmed,\n    ai_failed: false,\n    failure_reason: undefined,\n  }\n}];"
+      },
+      "id": "normalize_gemini_result",
+      "name": "Normalize Gemini Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{String($json.ai_failed)}}",
+              "operation": "equal",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "id": "ai_failed",
+      "name": "AI Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1480,
+        -80
+      ]
+    },
+    {
+      "parameters": {
         "jsCode": "console.log(JSON.stringify({\n  component: 'n8n.flow1',\n  event: 'n8n.flow1.ingest.ai_fallback',\n  level: 'WARN',\n  timestamp: new Date().toISOString(),\n  post_id: `${$json.source_channel}:${$json.source_message_id}`,\n  reason: $json.failure_reason\n}));\nreturn items;"
       },
       "id": "log_ai_fallback",
@@ -173,8 +275,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        600,
-        20
+        1700,
+        40
       ]
     },
     {
@@ -196,28 +298,28 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{({ path: 'posts:create', args: $json })}}"
+        "jsonBody": "={{({ path: 'posts:create', args: { source_channel: $json.source_channel, source_message_id: $json.source_message_id, category: $json.category, target_channel: $json.target_channel, photo_paths: $json.photo_paths, photo_count: $json.photo_count, original_caption: $json.original_caption, original_price: $json.original_price, price_found: $json.price_found, original_currency: $json.original_currency, generated_caption: $json.generated_caption, my_price: $json.my_price, pricing_formula: $json.pricing_formula, status: $json.status, facebook_enabled: $json.facebook_enabled, scraped_at: $json.scraped_at, ai_failed: $json.ai_failed, failure_reason: $json.failure_reason } })}}"
       },
       "id": "save_to_convex",
       "name": "Save To Convex",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        820,
-        20
+        1920,
+        -20
       ]
     },
     {
       "parameters": {
-        "jsCode": "const response = $json;\nconst body = response.data ?? response.body ?? response;\nconsole.log(JSON.stringify({\n  component: 'n8n.flow1',\n  event: 'n8n.flow1.ingest.saved_to_review',\n  level: 'INFO',\n  timestamp: new Date().toISOString(),\n  post_id: body.post_id || 'unknown',\n  status: 'pending_review'\n}));\nreturn [{ json: body }];"
+        "jsCode": "const response = $json;\nconst body = response.data ?? response.body ?? response;\nconsole.log(JSON.stringify({\n  component: 'n8n.flow1',\n  event: 'n8n.flow1.ingest.saved_to_review',\n  level: 'INFO',\n  timestamp: new Date().toISOString(),\n  post_id: body.post_id || 'unknown',\n  status: body.status || 'pending_review',\n  ai_failed: Boolean(body.ai_failed),\n  deduped: Boolean(body.deduped)\n}));\nreturn [{ json: body }];"
       },
       "id": "log_saved_to_review",
       "name": "Log Saved To Review",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        20
+        2140,
+        -20
       ]
     },
     {
@@ -342,7 +444,76 @@
       "main": [
         [
           {
+            "node": "Build AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "AI Eligible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Eligible?": {
+      "main": [
+        [
+          {
+            "node": "Gemini Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Log AI Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Request": {
+      "main": [
+        [
+          {
+            "node": "Normalize Gemini Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Gemini Result": {
+      "main": [
+        [
+          {
+            "node": "AI Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Failed?": {
+      "main": [
+        [
+          {
+            "node": "Log AI Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save To Convex",
             "type": "main",
             "index": 0
           }
@@ -376,10 +547,11 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "phase-2-flow1-template",
+  "versionId": "phase-3-flow1-template",
   "meta": {
-    "template": "phase_2_flow1_ingest",
+    "template": "phase_3_flow1_ingest",
     "requiresEnv": [
+      "GEMINI_API_KEY",
       "CONVEX_URL",
       "CONVEX_API_KEY",
       "SCRIPTS_PATH",

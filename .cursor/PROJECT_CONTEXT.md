@@ -68,8 +68,8 @@
 - `dashboard/convex/` now contains a real Phase 1 Convex schema plus `posts:create` and `posts:existsBySourceMsgId`.
 - Convex AI files are now installed in `dashboard/`, so Convex work should reference the generated guidance file before changing schema or functions.
 - `posts:create` is intentionally restricted to ingestion-safe create statuses (`scraped`, `processing`, `pending_review`) so Phase 1 storage cannot bypass manual review. Invalid `status` values are rejected with a mutation validation error; there is no coercion from review or publish states back into the allowed ingestion set.
-- `n8n/flows/flow1_ingest_template.json` now reserves the Phase 2 Flow 1 ingest path as a repo-owned workflow export. The template runs the scraper every 15 minutes, applies pricing, writes `pending_review` posts through `posts:create`, and emits structured N8N boundary logs for trigger, fallback, and save-to-review events.
-- `n8n/README.md` now documents the shipped Flow 1 template, N8N env mirror, import steps, fallback behavior, and recovery notes. Flow 2 and Flow 3 remain deferred.
+- `n8n/flows/flow1_ingest_template.json` now ships the Phase 3 Flow 1 ingest path as a repo-owned workflow export. The template runs the scraper every 15 minutes, applies pricing, builds Gemini prompts for eligible posts (posts with a non-empty normalized caption plus usable pricing), writes `pending_review` posts through `posts:create`, and emits structured N8N boundary logs for trigger, Gemini failure, AI fallback, and save-to-review events.
+- `n8n/README.md` now documents the shipped Flow 1 template, N8N env mirror, import steps, Gemini fallback behavior, and recovery notes. Flow 2 and Flow 3 remain deferred.
 - `dashboard/app/README.md` remains a boundary placeholder because dashboard UI work is still deferred.
 - Tracked env templates now use placeholder values only and no longer store real-looking secrets in versioned examples.
 - `tests/` now cover env templates, shared contracts, path helpers, structured logging helpers, scraper utility logic, Python script boundary behavior, and the committed Flow 1 workflow template contract.
@@ -79,7 +79,7 @@
 ## Current Acceptance State
 
 - Repo-side Phase 1 code, unit tests, and static checks are in place.
-- Repo-side Phase 2 workflow artifacts, contract tests, and docs alignment are now in place, but local end-to-end acceptance still depends on a real operator workstation.
+- Repo-side Phase 3 workflow artifacts, contract tests, and docs alignment are now in place, but local end-to-end acceptance still depends on a real operator workstation.
 - Local acceptance is still pending until a workstation provides:
   - a real root `.env`
   - a live Telegram secondary-account session
@@ -95,8 +95,8 @@
 ### Ingestion
 
 - N8N Flow 1 runs every 15 minutes.
-- In the current repo state, the committed Phase 2 Flow 1 template calls `telethon_scraper.py`, parses JSON output, applies pricing, and writes a `pending_review` post to Convex.
-- Gemini is still deferred in the actual shipped workflow template. The current fallback path stores `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason = "phase_2_gemini_deferred"` so ingestion remains non-blocking until Phase 3 lands.
+- In the current repo state, the committed Phase 3 Flow 1 template calls `telethon_scraper.py`, parses JSON output, applies pricing, builds a Gemini prompt for AI-eligible posts (those with a non-empty normalized caption and a usable computed price), and writes a `pending_review` post to Convex.
+- Gemini failures or AI-ineligible posts no longer block ingestion. The shipped fallback path stores `generated_caption = original_caption`, `ai_failed = true`, and a concrete `failure_reason` such as `price_missing_for_ai` or `gemini_http_error`.
 
 ### Review And Publish
 
@@ -131,7 +131,7 @@
 - `.TODO/Plan.md` still describes username-style `source_channel` examples and a current-directory Telethon session file; the shipped Phase 1 code now uses canonical source IDs and `.local/telegram/`.
 - `start.sh` currently enforces some later-phase env and tool requirements as part of one shared local preflight, so operator setup guidance should stay explicit about that until preflight becomes phase-aware.
 - On this workstation, operator examples should prefer the validated Python 3.11 command instead of assuming a bare `python` shim.
-- The Phase 2 Flow 1 template still relies on N8N execution failures for explicit error visibility; `n8n.flow1.ingest.failed` remains a documented contract event but is not yet emitted by a dedicated failure branch in the workflow JSON.
+- The Phase 3 Flow 1 template now emits `n8n.flow1.ingest.failed` for Gemini request/response failures that still fall back safely into review. Hard workflow aborts before the save step still rely on N8N execution failures for explicit visibility; examples include scraper crashes or timeouts, unhandled exceptions before the save node runs, and malformed upstream payloads that prevent building a valid Convex record.
 - The repo now relies on Convex-managed AI files inside `dashboard/`; if those files drift or go stale, refresh them with `npx convex ai-files update`.
 
 ## Convex Agent Notes

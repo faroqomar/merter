@@ -78,3 +78,14 @@ export function normalizeCreateArgs(args, now = Date.now()) {
     updated_at: now,
   };
 }
+
+export function buildCreateResult({ postId, status, aiFailed, failureReason, deduped }) {
+  return {
+    success: true,
+    deduped,
+    post_id: postId,
+    status,
+    ai_failed: aiFailed,
+    failure_reason: failureReason,
+  };
+}

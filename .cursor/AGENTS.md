@@ -35,7 +35,7 @@
 1. Phase 0: environment setup, secrets shape, folders, local services
 2. Phase 1: Telethon auth and scraping foundations
 3. Phase 2: N8N ingestion pipeline and Convex persistence
-4. Phase 3: Gemini prompt integration and pricing application
+4. Phase 3: Gemini prompt integration and AI fallback hardening on top of the Phase 2 pricing handoff in Flow 1 (`@CaptionOps` prompt rules inside N8N, persisted through Convex `posts:create`)
 5. Phase 4: dashboard shell, overview, and real-time data wiring
 6. Phase 5: review queue, edit, approve, decline, and publish webhook
 7. Phase 6: daily PDF generation and catalog browser

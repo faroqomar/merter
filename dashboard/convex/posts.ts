@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import { mutation, query } from "./_generated/server";
 import { logConvexEvent } from "./logging.js";
-import { buildSourceTupleKey, normalizeCreateArgs } from "./posts.logic.js";
+import { buildCreateResult, buildSourceTupleKey, normalizeCreateArgs } from "./posts.logic.js";
 
 const component = "convex.posts";
 
@@ -122,13 +122,16 @@ export const create = mutation({
           source_message_id: args.source_message_id,
           post_id: existing._id,
           status: existing.status,
+          ai_failed: existing.ai_failed,
           source_key: buildSourceTupleKey(args.source_channel, args.source_message_id),
         });
-        return {
-          success: true,
+        return buildCreateResult({
+          postId: existing._id,
+          status: existing.status,
+          aiFailed: existing.ai_failed,
+          failureReason: existing.failure_reason,
           deduped: true,
-          post_id: existing._id,
-        };
+        });
       }
 
       const record = normalizeCreateArgs(args);
@@ -139,14 +142,17 @@ export const create = mutation({
         source_message_id: args.source_message_id,
         post_id: postId,
         status: record.status,
+        ai_failed: record.ai_failed,
         source_key: buildSourceTupleKey(args.source_channel, args.source_message_id),
       });
 
-      return {
-        success: true,
+      return buildCreateResult({
+        postId,
+        status: record.status,
+        aiFailed: record.ai_failed,
+        failureReason: record.failure_reason,
         deduped: false,
-        post_id: postId,
-      };
+      });
     } catch (error) {
       const reason = error instanceof Error ? error.message : "unknown_error";
       logConvexEvent(component, "convex.posts.create.failed", "ERROR", {

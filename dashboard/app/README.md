@@ -30,6 +30,8 @@ Current status notes:
 
 - There is no real Next.js dashboard yet. This file reserves routes and action names only.
 - `.cursor/DESIGN_SYSTEM.md` becomes binding when Phase 4 UI implementation starts.
+- The Phase 3 ingestion contract now guarantees `ai_failed` plus `failure_reason` so the future review page can show a clear AI fallback warning when manual editing is required; see [`posts:create`](../convex/posts.ts) and the Flow 1 save payload in [`flow1_ingest_template.json`](../../n8n/flows/flow1_ingest_template.json).
+- The future review page still needs human-friendly source and target labels; raw canonical Telegram peer IDs should remain storage keys, not final UI labels.
 - Safari and iPhone Simulator validation are deferred until real dashboard pages exist.
 - No design-system code has landed yet.
 - Recommend introducing shared tokens or theme scaffolding in Phase 4 before page-by-page UI work starts.
