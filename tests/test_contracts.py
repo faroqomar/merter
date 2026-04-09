@@ -42,6 +42,18 @@ class ContractTests(unittest.TestCase):
         keys = env_keys(ROOT / ".env.example")
         self.assertIn("DATA_PATH", contracts.N8N_ENV_VARS)
         self.assertIn("DATA_PATH", keys)
+        self.assertIn("DEFAULT_MARGIN", contracts.N8N_ENV_VARS)
+        self.assertIn("DEFAULT_MARGIN_TYPE", contracts.N8N_ENV_VARS)
+        self.assertEqual(contracts.DEFAULT_MARGIN_TYPES, ("fixed", "percentage", "same"))
+        self.assertNotIn("MY_MARGIN", contracts.N8N_ENV_VARS)
+
+    def test_env_examples_use_placeholder_values(self) -> None:
+        root_env_text = (ROOT / ".env.example").read_text()
+        dashboard_env_text = (ROOT / "dashboard" / ".env.local.example").read_text()
+        self.assertIn("TELEGRAM_API_ID=<your_telegram_api_id>", root_env_text)
+        self.assertIn("CONVEX_API_KEY=<your_convex_api_key>", root_env_text)
+        self.assertIn("GEMINI_API_KEY=<your_gemini_api_key>", root_env_text)
+        self.assertIn("N8N_API_KEY=<optional_n8n_api_key>", dashboard_env_text)
 
     def test_contract_registry_covers_all_critical_scopes(self) -> None:
         prefixes = {event.split(".", 1)[0] for event in contracts.CRITICAL_LOG_EVENTS}

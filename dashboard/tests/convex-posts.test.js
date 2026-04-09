@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { emitConvexLog } from "../convex/logging.js";
+import { emitConvexLog, logConvexEvent } from "../convex/logging.js";
 import { buildSourceTupleKey, normalizeCreateArgs } from "../convex/posts.logic.js";
 
 test("buildSourceTupleKey keeps the dedupe boundary stable", () => {
@@ -130,4 +130,29 @@ test("emitConvexLog preserves reserved fields", () => {
   assert.equal(record.event, "convex.posts.create.requested");
   assert.equal(record.level, "INFO");
   assert.notEqual(record.timestamp, "override");
+});
+
+test("logConvexEvent writes a structured JSON line", () => {
+  const logged = [];
+  const originalLog = console.log;
+  console.log = (value) => logged.push(value);
+
+  try {
+    const record = logConvexEvent("convex.posts", "convex.posts.create.succeeded", "INFO", {
+      post_id: "post_123",
+      status: "pending_review",
+    });
+
+    assert.equal(record.post_id, "post_123");
+    assert.equal(logged.length, 1);
+
+    const payload = JSON.parse(logged[0]);
+    assert.equal(payload.component, "convex.posts");
+    assert.equal(payload.event, "convex.posts.create.succeeded");
+    assert.equal(payload.level, "INFO");
+    assert.equal(payload.post_id, "post_123");
+    assert.equal(payload.status, "pending_review");
+  } finally {
+    console.log = originalLog;
+  }
 });

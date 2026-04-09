@@ -43,6 +43,49 @@ validate_absolute_path() {
   [[ "$candidate" = /* ]]
 }
 
+parse_root_env_metadata() {
+  local python_command="$1"
+  local env_file="$2"
+  "$python_command" - "$ROOT_DIR" "$env_file" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+repo_root = Path(sys.argv[1])
+env_path = Path(sys.argv[2])
+sys.path.insert(0, str(repo_root / "scripts"))
+
+from _shared.contracts import DEFAULT_MARGIN_TYPES, ROOT_REQUIRED_ENV_VARS
+from _shared.env import parse_simple_env_file
+
+values = parse_simple_env_file(env_path)
+missing = [key for key in ROOT_REQUIRED_ENV_VARS if not values.get(key)]
+errors: list[str] = []
+
+margin_type = values.get("DEFAULT_MARGIN_TYPE")
+if margin_type and margin_type not in DEFAULT_MARGIN_TYPES:
+    allowed = ", ".join(DEFAULT_MARGIN_TYPES)
+    errors.append(f"DEFAULT_MARGIN_TYPE must be one of: {allowed}")
+
+if missing or errors:
+    if missing:
+        print(f"Missing required env vars: {', '.join(missing)}")
+    for error in errors:
+        print(error)
+    raise SystemExit(1)
+
+print(
+    json.dumps(
+        {
+            "SCRIPTS_PATH": values["SCRIPTS_PATH"],
+            "DATA_PATH": values["DATA_PATH"],
+            "DEFAULT_MARGIN_TYPE": values["DEFAULT_MARGIN_TYPE"],
+        }
+    )
+)
+PY
+}
+
 check_root_env_file() {
   local env_file="$ROOT_DIR/.env"
   if [[ ! -f "$env_file" ]]; then
@@ -57,78 +100,21 @@ check_root_env_file() {
     return 1
   fi
 
-  if "$python_command" - "$env_file" <<'PY'
-from pathlib import Path
-import sys
-
-env_path = Path(sys.argv[1])
-required = (
-    "TELEGRAM_API_ID",
-    "TELEGRAM_API_HASH",
-    "TELEGRAM_SESSION_NAME",
-    "TELEGRAM_BOT_TOKEN",
-    "CONVEX_URL",
-    "CONVEX_API_KEY",
-    "GEMINI_API_KEY",
-    "DEFAULT_MARGIN",
-    "DEFAULT_MARGIN_TYPE",
-    "SCRIPTS_PATH",
-    "DATA_PATH",
-    "N8N_PORT",
-)
-
-values: dict[str, str] = {}
-for raw_line in env_path.read_text().splitlines():
-    line = raw_line.strip()
-    if not line or line.startswith("#") or "=" not in line:
-        continue
-    key, value = line.split("=", 1)
-    values[key.strip()] = value.strip()
-
-missing = [key for key in required if not values.get(key)]
-if missing:
-    print(",".join(missing))
-    raise SystemExit(1)
-PY
-  then
-    :
-  else
-    log_json "ERROR" "local.start.env_incomplete" "Root .env is missing one or more required values"
+  local env_metadata
+  if ! env_metadata="$(parse_root_env_metadata "$python_command" "$env_file")"; then
+    local validation_message
+    validation_message="$(printf '%s' "$env_metadata" | tr '\n' '; ' | sed 's/; $//')"
+    if [[ -z "$validation_message" ]]; then
+      validation_message="Root .env is missing one or more required values"
+    fi
+    log_json "ERROR" "local.start.env_incomplete" "$validation_message"
     return 1
   fi
 
   local scripts_path
   local data_path
-  scripts_path="$("$python_command" - "$env_file" <<'PY'
-from pathlib import Path
-import sys
-
-env_path = Path(sys.argv[1])
-for raw_line in env_path.read_text().splitlines():
-    line = raw_line.strip()
-    if not line or line.startswith("#") or "=" not in line:
-        continue
-    key, value = line.split("=", 1)
-    if key.strip() == "SCRIPTS_PATH":
-        print(value.strip())
-        break
-PY
-)"
-  data_path="$("$python_command" - "$env_file" <<'PY'
-from pathlib import Path
-import sys
-
-env_path = Path(sys.argv[1])
-for raw_line in env_path.read_text().splitlines():
-    line = raw_line.strip()
-    if not line or line.startswith("#") or "=" not in line:
-        continue
-    key, value = line.split("=", 1)
-    if key.strip() == "DATA_PATH":
-        print(value.strip())
-        break
-PY
-)"
+  scripts_path="$(printf '%s' "$env_metadata" | "$python_command" -c 'import json, sys; print(json.load(sys.stdin)["SCRIPTS_PATH"])')"
+  data_path="$(printf '%s' "$env_metadata" | "$python_command" -c 'import json, sys; print(json.load(sys.stdin)["DATA_PATH"])')"
 
   if ! validate_absolute_path "$scripts_path"; then
     log_json "ERROR" "local.start.env_invalid_scripts_path" "SCRIPTS_PATH must be absolute"

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+DEFAULT_MARGIN_TYPES = ("fixed", "percentage", "same")
+
 ROOT_REQUIRED_ENV_VARS = (
     "TELEGRAM_API_ID",
     "TELEGRAM_API_HASH",
@@ -35,7 +37,8 @@ N8N_ENV_VARS = (
     "TELEGRAM_BOT_TOKEN",
     "FACEBOOK_PAGE_ID",
     "FACEBOOK_PAGE_TOKEN",
-    "MY_MARGIN",
+    "DEFAULT_MARGIN",
+    "DEFAULT_MARGIN_TYPE",
     "SCRIPTS_PATH",
     "DATA_PATH",
 )

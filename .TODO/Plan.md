@@ -10,6 +10,10 @@
 - The shipped Phase 1 code stores Telethon sessions under `.local/telegram/<TELEGRAM_SESSION_NAME>.session`, not in the working directory.
 - The shipped Phase 1 scraper persists `source_channel` as a stable Telegram peer ID string so `source_channel + source_message_id` remains a durable dedupe key even if the operator uses different CLI channel forms.
 - The shipped Phase 1 Convex `posts:create` mutation is intentionally limited to ingestion-safe create states (`scraped`, `processing`, `pending_review`). Later lifecycle transitions remain separate mutations for later phases.
+- The shipped Phase 2 repo state now includes a committed Flow 1 template at `n8n/flows/flow1_ingest_template.json` plus `n8n/README.md` import and recovery notes.
+- The shipped Phase 2 workflow intentionally keeps Gemini out of the live execution path until Phase 3; current ingestion saves `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason = "phase_2_gemini_deferred"` so review intake remains non-blocking.
+- The supported N8N pricing env contract is `DEFAULT_MARGIN` plus `DEFAULT_MARGIN_TYPE`. `MY_MARGIN` is not part of the shipped contract.
+- `start.sh` now treats quoted env values and `export KEY=...` lines as valid local `.env` input, matching the Python env loader behavior.
 
 ---
 
@@ -1489,6 +1493,8 @@ Expected output: A JSON array of posts printed to the console.
 
 **Goal:** N8N is running, Flow 1 is built, posts arrive in Convex automatically every 15 minutes.
 
+**Current repo note:** the shipped repo now includes a reusable Flow 1 template export under `n8n/flows/flow1_ingest_template.json`. In the current implementation, pricing is active in Phase 2 but Gemini remains deferred until Phase 3, so Flow 1 writes review-ready fallback records instead of AI-generated captions.
+
 #### Step 2.1 — Start N8N
 
 ```bash
@@ -2201,7 +2207,8 @@ wholesale-automator/
 | `TELEGRAM_BOT_TOKEN` | Same as above |
 | `FACEBOOK_PAGE_ID` | Same as above |
 | `FACEBOOK_PAGE_TOKEN` | Same as above |
-| `MY_MARGIN` | Default margin value |
+| `DEFAULT_MARGIN` | Default margin value |
+| `DEFAULT_MARGIN_TYPE` | fixed \| percentage \| same |
 | `SCRIPTS_PATH` | Same as above |
 | `DATA_PATH` | Same as above |
 

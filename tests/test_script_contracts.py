@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import unittest
+import uuid
 from pathlib import Path
 
 
@@ -30,8 +31,31 @@ class ScriptContractTests(unittest.TestCase):
         parsed = parser.parse_args([])
         self.assertEqual(vars(parsed), {})
 
-    def test_telethon_auth_without_env_is_structured(self) -> None:
-        result = self.run_script("scripts/telethon_auth.py")
+    def test_telethon_auth_failure_is_structured(self) -> None:
+        env_path = ROOT / ".env"
+        backup_path = ROOT / f".env.test-backup.{uuid.uuid4().hex}"
+        renamed = False
+
+        if env_path.exists():
+            if backup_path.exists():
+                self.fail(f"Refusing to overwrite existing backup path: {backup_path}")
+            try:
+                env_path.rename(backup_path)
+            except FileExistsError as exc:
+                self.fail(f"Backup path already exists while moving .env: {exc}")
+            except OSError as exc:
+                self.fail(f"Could not move .env out of the way for the auth contract test: {exc}")
+            renamed = True
+
+        try:
+            result = self.run_script("scripts/telethon_auth.py")
+        finally:
+            if renamed and backup_path.exists():
+                try:
+                    backup_path.rename(env_path)
+                except OSError as exc:
+                    self.fail(f"Could not restore .env after the auth contract test: {exc}")
+
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("Traceback", result.stderr)
         payload = json.loads(result.stdout)

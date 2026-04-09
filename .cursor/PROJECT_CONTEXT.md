@@ -48,6 +48,7 @@
 - `data/fonts/` for Arabic-capable fonts
 - `.local/telegram/` for untracked Telethon session stems (base filenames without extensions)
 - `n8n/` for reserved workflow exports and boundary documentation
+- `n8n/flows/` for committed workflow JSON templates
 - `dashboard/convex/` for schema and server functions
 - `dashboard/convex/_generated/ai/guidelines.md` for Convex-managed implementation rules
 - `dashboard/AGENTS.md` and `dashboard/CLAUDE.md` for Convex-managed AI hints in the dashboard workspace
@@ -67,18 +68,24 @@
 - `dashboard/convex/` now contains a real Phase 1 Convex schema plus `posts:create` and `posts:existsBySourceMsgId`.
 - Convex AI files are now installed in `dashboard/`, so Convex work should reference the generated guidance file before changing schema or functions.
 - `posts:create` is intentionally restricted to ingestion-safe create statuses (`scraped`, `processing`, `pending_review`) so Phase 1 storage cannot bypass manual review. Invalid `status` values are rejected with a mutation validation error; there is no coercion from review or publish states back into the allowed ingestion set.
-- `dashboard/app/README.md` and `n8n/README.md` remain boundary placeholders because dashboard UI and N8N flows are still deferred.
-- `tests/` now cover env templates, shared contracts, path helpers, structured logging helpers, scraper utility logic, and Python script boundary behavior.
+- `n8n/flows/flow1_ingest_template.json` now reserves the Phase 2 Flow 1 ingest path as a repo-owned workflow export. The template runs the scraper every 15 minutes, applies pricing, writes `pending_review` posts through `posts:create`, and emits structured N8N boundary logs for trigger, fallback, and save-to-review events.
+- `n8n/README.md` now documents the shipped Flow 1 template, N8N env mirror, import steps, fallback behavior, and recovery notes. Flow 2 and Flow 3 remain deferred.
+- `dashboard/app/README.md` remains a boundary placeholder because dashboard UI work is still deferred.
+- Tracked env templates now use placeholder values only and no longer store real-looking secrets in versioned examples.
+- `tests/` now cover env templates, shared contracts, path helpers, structured logging helpers, scraper utility logic, Python script boundary behavior, and the committed Flow 1 workflow template contract.
 - `start.sh` is preflight-only. It validates local tools, resolves a Python 3.11+ interpreter, checks the root `.env`, and enforces absolute `SCRIPTS_PATH` and `DATA_PATH`.
+- `start.sh` now accepts quoted env values and `export KEY=...` lines in the root `.env`, matching the fallback parser in `scripts/_shared/env.py`.
 
 ## Current Acceptance State
 
 - Repo-side Phase 1 code, unit tests, and static checks are in place.
+- Repo-side Phase 2 workflow artifacts, contract tests, and docs alignment are now in place, but local end-to-end acceptance still depends on a real operator workstation.
 - Local acceptance is still pending until a workstation provides:
   - a real root `.env`
   - a live Telegram secondary-account session
   - at least one joined source channel for scraping
   - a linked Convex development deployment
+  - a local N8N instance with the committed Flow 1 template imported
 - Safari and iPhone Simulator validation remain deferred because no real dashboard UI exists yet.
 - Convex MCP (Model Context Protocol) is locally available through `npx convex mcp start` from `dashboard/`, but this workstation does not have the `claude` CLI installed, so MCP client registration still has to happen on the operator machine.
 - A linked Convex development deployment means the dashboard workspace is pointed at a real Convex dev project through the CLI or matching credentials in the local env. In this repo that normally means running `npx convex dev --configure=existing ...` from `dashboard/` or setting `CONVEX_URL` and `CONVEX_API_KEY` in the root `.env` so script-side HTTP calls can reach the intended dev deployment.
@@ -88,7 +95,8 @@
 ### Ingestion
 
 - N8N Flow 1 runs every 15 minutes.
-- It calls `telethon_scraper.py`, parses JSON output, generates a caption with Gemini, applies pricing, and writes a `pending_review` post to Convex.
+- In the current repo state, the committed Phase 2 Flow 1 template calls `telethon_scraper.py`, parses JSON output, applies pricing, and writes a `pending_review` post to Convex.
+- Gemini is still deferred in the actual shipped workflow template. The current fallback path stores `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason = "phase_2_gemini_deferred"` so ingestion remains non-blocking until Phase 3 lands.
 
 ### Review And Publish
 
@@ -114,6 +122,7 @@
 - Local file paths written into Convex must be stable and deterministic.
 - Scripts consumed by N8N must keep stdout machine-readable and send operational logs to stderr.
 - AI failure must not block ingestion; fallback is saving the original caption with an AI failure flag or equivalent status note.
+- N8N env naming is normalized to `DEFAULT_MARGIN` and `DEFAULT_MARGIN_TYPE`; `MY_MARGIN` is not part of the supported contract.
 - WhatsApp remains explicitly deferred until a later phase.
 
 ## Open Alignment Notes
@@ -122,6 +131,7 @@
 - `.TODO/Plan.md` still describes username-style `source_channel` examples and a current-directory Telethon session file; the shipped Phase 1 code now uses canonical source IDs and `.local/telegram/`.
 - `start.sh` currently enforces some later-phase env and tool requirements as part of one shared local preflight, so operator setup guidance should stay explicit about that until preflight becomes phase-aware.
 - On this workstation, operator examples should prefer the validated Python 3.11 command instead of assuming a bare `python` shim.
+- The Phase 2 Flow 1 template still relies on N8N execution failures for explicit error visibility; `n8n.flow1.ingest.failed` remains a documented contract event but is not yet emitted by a dedicated failure branch in the workflow JSON.
 - The repo now relies on Convex-managed AI files inside `dashboard/`; if those files drift or go stale, refresh them with `npx convex ai-files update`.
 
 ## Convex Agent Notes

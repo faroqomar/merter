@@ -22,7 +22,6 @@ Schema notes:
 - `posts:create` accepts only ingestion-safe create statuses: `scraped`, `processing`, and `pending_review`.
 - Allowed Phase 1 create-time transitions are limited to ingestion flow states such as `scraped -> processing -> pending_review`; later review and publish transitions remain reserved for later mutations and later phases.
 - `posts` keeps future review and publish fields in place, but Phase 1 uses only the storage and dedupe boundary.
-- `posts:create` is restricted to ingestion-safe create statuses (`scraped`, `processing`, `pending_review`).
 - `flows`, `catalogs`, and `settings` are present now so later phases can build on the same model without renaming.
 
 Structured logging:
@@ -54,5 +53,9 @@ Convex AI files and agent workflow:
 Current follow-up notes:
 
 - `posts:markPosted`, `posts:decline`, `posts:updateContent`, `posts:markCatalogIncluded`, `posts:getPendingReview`, `posts:getAll`, `posts:getByDateRange`, and `posts:getStats` remain reserved for later phases.
+- The shipped Phase 2 Flow 1 template targets [`posts:create`](./posts.ts) as the automatic ingestion mutation and writes review-ready records with `status: "pending_review"`.
+- In this README, `pricing fields` means the created record carries `original_price`, `original_currency`, `price_found`, `my_price`, and `pricing_formula`.
+- In this README, `Phase 2 AI fallback markers` means `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason = "phase_2_gemini_deferred"`.
+- Dashboard action events remain reserved only until the real review and catalog UI lands.
 - Dashboard review, publish, and catalog UI work still belongs in later phases.
 - Current dashboard tests cover helper logic and log-shape behavior only; handler-level tests and live Convex acceptance are still follow-up work.

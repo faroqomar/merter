@@ -1,0 +1,391 @@
+{
+  "id": "5c7568b5-f1e8-4ed3-b111-5e6f44a77e2d",
+  "name": "Flow 1 - Ingest Template",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual_trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1160,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "schedule_trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1160,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "source_channel",
+              "value": "@source_channel"
+            },
+            {
+              "name": "target_channel",
+              "value": "@my_target_channel"
+            },
+            {
+              "name": "category",
+              "value": "casual"
+            },
+            {
+              "name": "pricing_type",
+              "value": "fixed"
+            },
+            {
+              "name": "pricing_value",
+              "value": "5"
+            }
+          ],
+          "boolean": [
+            {
+              "name": "facebook_enabled",
+              "value": false
+            }
+          ]
+        }
+      },
+      "id": "flow_config",
+      "name": "Flow Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -940,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const config = $json;\nconsole.log(JSON.stringify({\n  component: 'n8n.flow1',\n  event: 'n8n.flow1.ingest.triggered',\n  level: 'INFO',\n  timestamp: new Date().toISOString(),\n  source_channel: config.source_channel,\n  since: '15m'\n}));\nreturn items;"
+      },
+      "id": "log_triggered",
+      "name": "Log Triggered",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "command": "={{$env.PYTHON_BIN || 'python3.11'}} \"{{$env.SCRIPTS_PATH}}/telethon_scraper.py\" --channel=\"{{$json.source_channel}}\" --since=\"15m\" --output=\"json\""
+      },
+      "id": "execute_scraper",
+      "name": "Execute Scraper",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -500,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.stdout ?? '';\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  throw new Error(`telethon_scraper stdout was not valid JSON: ${error.message}`);\n}\nif (!Array.isArray(parsed)) {\n  throw new Error('telethon_scraper stdout must be a JSON array.');\n}\nif (parsed.length === 0) {\n  return [{ json: { post_count: 0, source_channel: $('Flow Config').first().json.source_channel } }];\n}\nreturn parsed.map((post) => ({ json: post }));"
+      },
+      "id": "parse_scraper_stdout",
+      "name": "Parse Scraper Stdout",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json.post_count || 1}}",
+              "operation": "equal",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "no_posts",
+      "name": "No Posts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -60,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "batchSize": 10
+        }
+      },
+      "id": "split_in_batches",
+      "name": "Split In Batches",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        160,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const post = $json;\nconst config = $('Flow Config').first().json;\nconst defaultPricingType = $env.DEFAULT_MARGIN_TYPE || 'fixed';\nconst defaultPricingValue = Number($env.DEFAULT_MARGIN || 0);\nconst pricingType = config.pricing_type || defaultPricingType;\nconst pricingValueRaw = config.pricing_value;\nconst parsedPricingValue = Number(pricingValueRaw);\nconst pricingValue = Number.isFinite(parsedPricingValue) ? parsedPricingValue : defaultPricingValue;\nconst originalPrice = Number(post.original_price || 0);\nconst priceFound = Boolean(post.price_found);\nlet myPrice = 0;\nlet pricingFormula = 'unpriced';\nif (priceFound) {\n  switch (pricingType) {\n    case 'fixed':\n      myPrice = originalPrice + pricingValue;\n      pricingFormula = `fixed+${pricingValue}`;\n      break;\n    case 'percentage':\n      myPrice = Math.round(originalPrice * (1 + pricingValue / 100) * 100) / 100;\n      pricingFormula = `percentage+${pricingValue}`;\n      break;\n    case 'same':\n      myPrice = originalPrice;\n      pricingFormula = 'same';\n      break;\n    default:\n      throw new Error(`Unsupported pricing_type: ${pricingType}`);\n  }\n}\nreturn [{\n  json: {\n    source_channel: post.source_channel,\n    source_message_id: post.source_message_id,\n    category: config.category,\n    target_channel: config.target_channel,\n    photo_paths: post.photo_paths,\n    photo_count: post.photo_count,\n    original_caption: post.original_caption,\n    original_price: post.original_price,\n    price_found: post.price_found,\n    original_currency: post.original_currency,\n    generated_caption: post.original_caption,\n    my_price: myPrice,\n    pricing_formula: pricingFormula,\n    status: 'pending_review',\n    facebook_enabled: Boolean(config.facebook_enabled),\n    scraped_at: post.scraped_at,\n    ai_failed: true,\n    failure_reason: 'phase_2_gemini_deferred'\n  }\n}];"
+      },
+      "id": "build_review_payload",
+      "name": "Build Review Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log(JSON.stringify({\n  component: 'n8n.flow1',\n  event: 'n8n.flow1.ingest.ai_fallback',\n  level: 'WARN',\n  timestamp: new Date().toISOString(),\n  post_id: `${$json.source_channel}:${$json.source_message_id}`,\n  reason: $json.failure_reason\n}));\nreturn items;"
+      },
+      "id": "log_ai_fallback",
+      "name": "Log AI Fallback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CONVEX_URL + '/api/mutation'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{'Convex ' + $env.CONVEX_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{({ path: 'posts:create', args: $json })}}"
+      },
+      "id": "save_to_convex",
+      "name": "Save To Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        820,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $json;\nconst body = response.data ?? response.body ?? response;\nconsole.log(JSON.stringify({\n  component: 'n8n.flow1',\n  event: 'n8n.flow1.ingest.saved_to_review',\n  level: 'INFO',\n  timestamp: new Date().toISOString(),\n  post_id: body.post_id || 'unknown',\n  status: 'pending_review'\n}));\nreturn [{ json: body }];"
+      },
+      "id": "log_saved_to_review",
+      "name": "Log Saved To Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "status",
+              "value": "no_posts"
+            }
+          ]
+        }
+      },
+      "id": "no_posts_complete",
+      "name": "No Posts Complete",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        160,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Flow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Flow Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flow Config": {
+      "main": [
+        [
+          {
+            "node": "Log Triggered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Triggered": {
+      "main": [
+        [
+          {
+            "node": "Execute Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Scraper": {
+      "main": [
+        [
+          {
+            "node": "Parse Scraper Stdout",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Scraper Stdout": {
+      "main": [
+        [
+          {
+            "node": "No Posts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Posts?": {
+      "main": [
+        [
+          {
+            "node": "No Posts Complete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split In Batches": {
+      "main": [
+        [
+          {
+            "node": "Build Review Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Review Payload": {
+      "main": [
+        [
+          {
+            "node": "Log AI Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log AI Fallback": {
+      "main": [
+        [
+          {
+            "node": "Save To Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save To Convex": {
+      "main": [
+        [
+          {
+            "node": "Log Saved To Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "phase-2-flow1-template",
+  "meta": {
+    "template": "phase_2_flow1_ingest",
+    "requiresEnv": [
+      "CONVEX_URL",
+      "CONVEX_API_KEY",
+      "SCRIPTS_PATH",
+      "DATA_PATH",
+      "DEFAULT_MARGIN",
+      "DEFAULT_MARGIN_TYPE"
+    ]
+  }
+}
