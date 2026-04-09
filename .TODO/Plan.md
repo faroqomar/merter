@@ -14,6 +14,7 @@
 - The shipped Phase 3 workflow now includes Gemini in the live Flow 1 path for AI-eligible posts (posts with a non-empty normalized caption plus usable pricing), while fallback writes still save `generated_caption = original_caption`, `ai_failed = true`, and an explicit runtime `failure_reason` so review intake remains non-blocking.
 - The supported N8N pricing env contract is `DEFAULT_MARGIN` plus `DEFAULT_MARGIN_TYPE`. `MY_MARGIN` is not part of the shipped contract.
 - `start.sh` now treats quoted env values and `export KEY=...` lines as valid local `.env` input, matching the Python env loader behavior.
+- The repo now ships the Phase 4 dashboard core inside `dashboard/`: a real Next.js 14 App Router shell, a live Overview page backed by Convex queries, reserved route placeholders for later pages, a read-only N8N status probe, and a safe local-media bridge for dashboard thumbnails.
 
 ---
 
@@ -1635,41 +1636,52 @@ Run the workflow manually. Check in Convex that:
 
 **Goal:** Next.js dashboard is running at localhost:3000 with navigation, real-time Convex connection, and the Overview page.
 
-#### Step 4.1 — Create Next.js App
+#### Step 4.1 — Upgrade the Existing `dashboard/` Workspace
 
 ```bash
 cd wholesale-automator/dashboard
-npx create-next-app@latest . --typescript --tailwind --app --no-src-dir
+npm install
 ```
 
-When prompted:
-- Would you like to use TypeScript? → Yes
-- Would you like to use ESLint? → Yes
-- Would you like to use Tailwind CSS? → Yes
-- Would you like to use the `src/` directory? → No
-- Would you like to use App Router? → Yes
+In the current repo state, `dashboard/` is not a blank app folder. It already contains the live Convex workspace and generated files, so Phase 4 must add the missing Next.js runtime in place rather than re-running `create-next-app`.
+
+Add or maintain:
+
+- `package.json` scripts for `dev`, `build`, `lint`, and `typecheck`
+- `tsconfig.json`
+- `next-env.d.ts`
+- `next.config.mjs`
+- `postcss.config.mjs`
+- `tailwind.config.ts`
+- `app/`, `components/`, and `lib/` runtime files
 
 #### Step 4.2 — Install Additional Dependencies
 
 ```bash
-npm install convex lucide-react recharts date-fns
-npm install @radix-ui/react-dialog @radix-ui/react-select @radix-ui/react-tabs
+npm install next react react-dom convex lucide-react recharts date-fns
+npm install -D typescript tailwindcss postcss autoprefixer eslint eslint-config-next @types/node @types/react @types/react-dom
 ```
 
-#### Step 4.3 — Connect to Convex
+Notes:
+
+- `convex` is already present in the workspace and should be preserved.
+- Radix packages are not required for the shipped Phase 4 shell and Overview page.
+
+#### Step 4.3 — Refresh Convex Types And Overview Reads
 
 ```bash
-npx convex dev
+npx convex dev --once
 ```
 
-This creates `convex/` folder and links to your project.
+In the current repo state this refreshes generated Convex types and applies any additive Phase 4 indexes. It does not create the `convex/` folder from scratch.
 
 #### Step 4.4 — Build the Layout
 
 Create `app/layout.tsx` with:
 - Sidebar navigation (Overview, Review, Posts, Channels, Catalogs, Settings)
-- Top bar with connection status indicator
+- Top bar with queue pressure and system status
 - ConvexProvider wrapping the app
+- Shared design tokens derived from `.cursor/DESIGN_SYSTEM.md`
 
 #### Step 4.5 — Build the Overview Page
 
@@ -1677,16 +1689,33 @@ Create `app/page.tsx` with:
 - Stats cards reading from Convex `getStats` query
 - Activity feed using real-time Convex subscription
 - Basic charts using Recharts
+- A read-only N8N status probe for the system bar
+- Safe thumbnail rendering for local media paths under `data/media/`
+
+Reserved route files should also exist for:
+
+- `/review`
+- `/posts`
+- `/channels`
+- `/catalogs`
+- `/settings`
+
+These routes are shell-complete placeholders in Phase 4 and should not imply that review, publish, catalog, or settings mutations are already implemented.
 
 #### Step 4.6 — Run and Verify
 
 ```bash
+npm test
+npm run lint
+npm run typecheck
+npm run build
 npm run dev
 ```
 
 Open `http://localhost:3000`. You should see:
 - The sidebar navigation
 - Stats cards with real data from Convex
+- Placeholder routes that render through the same shell
 - No console errors
 
 **✅ Phase 4 Complete Checklist:**
@@ -1695,6 +1724,8 @@ Open `http://localhost:3000`. You should see:
 - [ ] Sidebar navigation working for all routes
 - [ ] Overview page shows correct post counts
 - [ ] Activity feed updates in real-time when new posts arrive
+- [ ] N8N status degrades safely when misconfigured or auth-protected
+- [ ] Local media thumbnails resolve through a safe dashboard bridge instead of direct filesystem URLs
 
 ---
 
@@ -2142,29 +2173,44 @@ wholesale-automator/
 └── dashboard/
     ├── package.json
     ├── tailwind.config.ts
-    ├── next.config.ts
+    ├── next.config.mjs
+    ├── postcss.config.mjs
+    ├── tsconfig.json
+    ├── next-env.d.ts
     ├── .env.local                ← Dashboard-specific env vars
     │
     ├── convex/
     │   ├── schema.ts             ← Full database schema
     │   ├── posts.ts              ← Post mutations and queries
     │   ├── flows.ts              ← Flow config mutations and queries
-    │   ├── catalogs.ts           ← Catalog mutations and queries
-    │   └── settings.ts           ← Settings mutations and queries
+    │   └── ...                   ← Future Phase 5-7 modules
+    │
+    ├── components/
+    │   ├── app-shell.tsx         ← Shared dashboard shell
+    │   ├── overview-dashboard.tsx← Overview page composition
+    │   └── ...                   ← Shared UI primitives
+    │
+    ├── lib/
+    │   ├── dashboard-logging.js  ← Structured dashboard logs
+    │   ├── local-media.js        ← Safe local media path handling
+    │   └── system-status.js      ← N8N status helper logic
     │
     └── app/
         ├── layout.tsx            ← Root layout with sidebar
         ├── page.tsx              ← Overview dashboard
+        ├── api/
+        │   ├── media/route.ts    ← Local media bridge for thumbnails
+        │   └── system-status/route.ts ← Read-only N8N status probe
         ├── review/
-        │   └── page.tsx          ← Split-screen review queue
+        │   └── page.tsx          ← Phase 5 placeholder
         ├── posts/
-        │   └── page.tsx          ← Full posts database
+        │   └── page.tsx          ← Phase 5 placeholder
         ├── channels/
-        │   └── page.tsx          ← Channel & flow manager
+        │   └── page.tsx          ← Phase 7 placeholder
         ├── catalogs/
-        │   └── page.tsx          ← Catalog browser
+        │   └── page.tsx          ← Phase 6 placeholder
         └── settings/
-            └── page.tsx          ← App settings
+            └── page.tsx          ← Phase 7 placeholder
 ```
 
 ---
@@ -2198,6 +2244,8 @@ wholesale-automator/
 | `NEXT_PUBLIC_N8N_PUBLISH_WEBHOOK` | `http://localhost:5678/webhook/publish-post` |
 | `NEXT_PUBLIC_N8N_URL` | `http://localhost:5678` |
 | `N8N_API_KEY` | N8N REST API key (from N8N Settings → API) |
+
+In the shipped Phase 4 repo state, `next.config.mjs` will also expose `CONVEX_URL` as `NEXT_PUBLIC_CONVEX_URL` when the public variable is omitted locally.
 
 ### N8N Environment Variables (set in N8N Settings → Environments)
 

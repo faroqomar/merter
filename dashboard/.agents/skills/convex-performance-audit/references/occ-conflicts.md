@@ -65,17 +65,10 @@ await ctx.db.patch(pollCounterId, { count: counter!.count + 1 });
 
 ```ts
 // Good: shard the counter across multiple documents, aggregate on read
-const SHARD_COUNT = 16;
-// shardIds is the ordered list of shard document IDs for this counter.
-// Create or load these rows before using the sharded update path.
-const shardIds: Id<"pollCounterShards">[] = /* pre-created shard IDs */;
 const shardIndex = Math.floor(Math.random() * SHARD_COUNT);
 const shardId = shardIds[shardIndex];
 const shard = await ctx.db.get(shardId);
-if (!shard) {
-  throw new Error(`Missing counter shard: ${shardId}`);
-}
-await ctx.db.patch(shardId, { count: shard.count + 1 });
+await ctx.db.patch(shardId, { count: shard!.count + 1 });
 ```
 
 Aggregate the shards in a query or scheduled job when you need the total.

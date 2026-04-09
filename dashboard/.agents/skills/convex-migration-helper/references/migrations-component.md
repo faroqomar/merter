@@ -23,7 +23,6 @@ export default app;
 ```typescript
 // convex/migrations.ts
 import { Migrations } from "@convex-dev/migrations";
-import { internal } from "./_generated/api.js";
 import { components } from "./_generated/api.js";
 import { DataModel } from "./_generated/dataModel.js";
 
@@ -149,8 +148,6 @@ export const migrateHeavyTable = migrations.define({
 
 Process only matching documents instead of the full table:
 
-The index name passed to `withIndex("by_name", ...)` must already exist in your Convex schema. For example, the `users` table should declare `.index("by_name", ["name"])`. If the schema does not define that exact index name, the migration will fail when `customRange` runs.
-
 ```typescript
 export const fixEmptyNames = migrations.define({
   table: "users",
@@ -171,5 +168,3 @@ export const clearField = migrations.define({
   migrateOne: () => ({ optionalField: undefined }),
 });
 ```
-
-Be careful: `parallelize: true` can increase OCC conflict risk, especially when documents reference each other or share related data. If you see contention, fall back to serial batches, smaller batch sizes, or explicit retry handling instead of parallelizing interdependent records.

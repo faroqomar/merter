@@ -1,7 +1,5 @@
 # Auth0
 
-> Warning: the client-side refresh-token path that uses `useRefreshTokens={true}` plus `cacheLocation="localstorage"` is not fully validated in this skill. If that exact flow is required, treat the setup as incomplete until refresh-token handling is proven in the real app.
-
 Official docs:
 
 - https://docs.convex.dev/auth/auth0
@@ -51,12 +49,10 @@ Use this when the app already uses Auth0 or the user wants Auth0 specifically.
 - frontend app entry or provider wrapper
 - Auth0 CLI install docs: `https://auth0.github.io/auth0-cli/`
 - Auth0 environment variables commonly include:
-  - `AUTH0_DOMAIN` and `AUTH0_CLIENT_ID` for server-side or framework-neutral config
-  - `VITE_AUTH0_DOMAIN` and `VITE_AUTH0_CLIENT_ID` for Vite apps
-  - `NEXT_PUBLIC_AUTH0_DOMAIN` and `NEXT_PUBLIC_AUTH0_CLIENT_ID` for Next.js apps
-  - `REACT_APP_AUTH0_DOMAIN` and `REACT_APP_AUTH0_CLIENT_ID` for Create React App apps
-
-The `VITE_` prefix is Vite-specific. Use the framework identified in step 2 of the workflow to choose the correct public env prefix instead of copying the Vite names blindly.
+  - `AUTH0_DOMAIN`
+  - `AUTH0_CLIENT_ID`
+  - `VITE_AUTH0_DOMAIN`
+  - `VITE_AUTH0_CLIENT_ID`
 
 ## Concrete Steps
 
@@ -85,28 +81,12 @@ The `VITE_` prefix is Vite-specific. Use the framework identified in step 2 of t
 - If login succeeds but Convex still reports unauthenticated, double-check `convex/auth.config.ts` and whether the backend config was synced
 - We were able to automate Auth0 app creation and Convex config wiring, but we did not fully validate the refresh-token path end to end
 - In validation, the documented `useRefreshTokens={true}` and `cacheLocation="localstorage"` setup hit refresh-token failures, so do not present that path as settled
-- A validated fallback is short-lived access tokens plus a normal re-auth flow, or backend-managed refresh handling that follows the official Auth0 rotation docs
 - If you hit Auth0 errors like `Unknown or invalid refresh token`, do not keep inventing fixes indefinitely, send the user back to the official docs and explain that this path is still under investigation
 - Keep dev and prod tenants separate if the project uses different Auth0 environments
 - Do not confuse "Auth0 login works" with "Convex can validate the Auth0 token". Both need to work.
 - If the repo already uses Auth0, preserve existing redirect and tenant configuration unless the user asked to change it.
 - Do not assume the local Auth0 tenant settings match production. Verify the production domain, client ID, and callback URLs separately.
 - For local dev, make sure the Auth0 app settings match the app's real local port for callback URLs, logout URLs, and web origins
-
-The client-side refresh-token approach has only been observed to behave acceptably when:
-
-- the app already follows the official Auth0 SPA quickstart for the detected framework
-- token rotation settings match the Auth0 docs
-- the user can prove the exact login, refresh, and reload flow in the real app
-
-## Refresh Token Troubleshooting
-
-If Auth0 reports `Unknown or invalid refresh token`:
-
-1. clear local storage/session storage for the app
-2. sign out completely and re-authenticate
-3. verify Auth0 refresh-token rotation settings and SPA settings match the official docs
-4. if the error persists, stop improvising and send the user to the official Auth0 docs
 
 ## Production
 
@@ -117,15 +97,12 @@ If Auth0 reports `Unknown or invalid refresh token`:
 
 ## Validation
 
-- Minimum viable validation means the Auth0 domain, client ID, and token endpoint are reachable, the frontend can log in, and Convex recognizes the authenticated session.
-- The refresh-token path is a stricter validation bar: if the user requires refresh tokens, the setup is only fully validated when refresh-token handling works in the real app after reload or token expiry.
 - Verify the user can complete the Auth0 login flow
 - Verify Convex-authenticated UI renders only after Convex auth state is ready
 - Verify protected Convex queries succeed after login
 - Verify `ctx.auth.getUserIdentity()` is non-null in protected backend functions
 - Verify the Auth0 app settings match the real local callback and logout URLs during development
-- If the Auth0 refresh-token path fails, mark the setup as `not fully validated` and surface this exact message:
-  `Auth0 login is wired up, but the refresh-token path is not fully validated. Follow the official Auth0 documentation for token rotation or fall back to short-lived access tokens plus re-authentication.`
+- If the Auth0 refresh-token path fails, mark the setup as not fully validated and direct the user to the official docs instead of claiming the skill completed successfully
 - If production-ready setup was requested, verify the production Auth0 configuration is also covered
 
 ## Checklist

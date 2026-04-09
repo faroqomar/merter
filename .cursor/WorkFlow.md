@@ -2,7 +2,7 @@
 
 0. If the task touches Convex, first read `dashboard/AGENTS.md` and `dashboard/convex/_generated/ai/guidelines.md`. Treat them as implementation rules, not optional reference material.
 
-1. Create a full implementation plan for "{PHASE_OR_TASK}" using @.cursor/Agents/Planner.md. Base it on `.TODO/Plan.md`, `.cursor/PROJECT_CONTEXT.md`, `.cursor/DESIGN_SYSTEM.md` when UI is involved, and the current repo state. Make the plan decision-complete and phase-aware.
+1. Create a full implementation plan for PHASE using @.cursor/Agents/Planner.md. Base it on `.TODO/Plan.md`, `.cursor/PROJECT_CONTEXT.md`, `.cursor/DESIGN_SYSTEM.md` when UI is involved, and the current repo state. Make the plan decision-complete and phase-aware.
 
 2. Rewrite and tighten the plan using @.cursor/Agents/orchestrator.md. Pull in the relevant specialists for the scope:
    - @.cursor/Agents/ScraperOps.md for Telegram auth, scraping, posting scripts
@@ -17,7 +17,7 @@
 
 3. Execute the updated plan using @.cursor/Agents/orchestrator.md and the relevant specialists above. Ensure you add structured logging for critical paths, including Python scripts, N8N boundaries, Convex mutations, and dashboard actions where relevant. Add tests for implemented logic and run the appropriate checks for everything touched.
 
-4. Have all the plan implementations for this plan? been fully implemented? If not, implement them completely. After finishing, give me a checklist to test everything in the actual app, including Safari on the iPhone Simulator for dashboard flows and desktop/local checks for automation flows that cannot run inside the simulator.
+4. Have all the plan implementations for this plan? been fully implemented? If not, implement them completely. After finishing, 
 
 5. Now review all your code using @.cursor/Agents/orchestrator.md and include the relevant specialists for the subsystems touched in this phase or task.
 

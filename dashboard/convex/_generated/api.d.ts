@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as flows from "../flows.js";
 import type * as logging from "../logging.js";
 import type * as posts from "../posts.js";
 
@@ -18,6 +19,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  flows: typeof flows;
   logging: typeof logging;
   posts: typeof posts;
 }>;

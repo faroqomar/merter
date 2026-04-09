@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-app: #f5f0e8;
+  --bg-app-rgb: 245, 240, 232;
+  --bg-panel: #fcfaf6;
+  --bg-muted: #eee6d8;
+  --text-strong: #1f2933;
+  --text-muted: #667085;
+  --border-soft: #d8cfbe;
+  --accent-primary: #0f766e;
+  --accent-primary-rgb: 15, 118, 110;
+  --accent-pending: #c58b11;
+  --accent-pending-rgb: 197, 139, 17;
+  --accent-success: #2f855a;
+  --accent-danger: #b5475b;
+  --accent-info: #2563eb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(var(--accent-pending-rgb), 0.12), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(var(--bg-app-rgb), 0.96));
+  color: var(--text-strong);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid rgba(var(--accent-primary-rgb), 0.6);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(var(--accent-primary-rgb), 0.14);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

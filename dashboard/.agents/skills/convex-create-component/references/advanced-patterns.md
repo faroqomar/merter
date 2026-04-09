@@ -61,12 +61,6 @@ export const getLatest = query({
 
 A common pattern for component configuration is a single-document "globals" table:
 
-This pattern is convenient but not race-free by itself. Two concurrent `configure` calls can both observe "no globals row yet" and then insert duplicates. If the component truly needs a singleton document, add a stronger invariant such as:
-
-- a singleton field and matching unique operational convention, for example `kind: "globals"`
-- one-time configuration during startup or deploy instead of arbitrary concurrent runtime calls
-- a fixed document ID or equivalent singleton pattern if your Convex setup supports it cleanly
-
 ```ts
 // schema.ts
 export default defineSchema({
@@ -124,7 +118,6 @@ export class Notifications {
 ```ts
 // App usage
 import { Notifications } from "@convex-dev/notifications";
-import { getAuthUserId } from "@convex-dev/auth/server";
 import { components } from "./_generated/api";
 
 const notifications = new Notifications(components.notifications, {

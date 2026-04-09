@@ -101,14 +101,6 @@ Use this when the user wants auth handled directly in Convex rather than through
 - Verify production-specific redirect URLs, auth method configuration, and deployment settings before calling the task complete
 - Do not silently write a notes file into the repo by default. If the user wants rollout or handoff docs, create one explicitly.
 
-### Security best practices
-
-- [ ] Store auth secrets and key material in a real env or secret-management system, not in tracked files
-- [ ] Require HTTPS for OAuth callbacks and production auth endpoints
-- [ ] Verify every allowed redirect URL is explicit and tightly scoped to the real production app
-- [ ] Add rate limiting or equivalent brute-force protections to auth-facing endpoints
-- [ ] Do not silently write rollout or handoff notes; create them only when the user explicitly asks
-
 ## Human Handoff
 
 If `npx convex dev` or deployment setup requires human input:

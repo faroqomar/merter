@@ -96,6 +96,7 @@
 
 - Status must never rely on color alone.
 - Pair color with label and, where useful, an icon.
+- Operational health states may include a healthy-but-protected state for local services such as N8N when auth is enabled. That state should read as informative, not failed.
 
 ### Review Panels
 
@@ -178,4 +179,5 @@
 ## Implementation Note
 
 - Future UI work should use CSS variables or shared Tailwind tokens derived from this document.
+- The shipped Phase 4 shell now implements these tokens through shared dashboard primitives such as `Panel` and `StatusPill`; later phases should extend those primitives instead of recreating page-local panel or badge styles.
 - If the real UI evolves beyond these choices, update this file and the related AI config in the same session.

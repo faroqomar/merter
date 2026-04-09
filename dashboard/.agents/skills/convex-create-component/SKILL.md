@@ -137,7 +137,7 @@ export default app;
 ```ts
 // convex/notifications.ts  (app-side wrapper)
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server.js";
+import { mutation, query } from "./_generated/server";
 import { components } from "./_generated/api";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
@@ -158,15 +158,6 @@ export const sendNotification = mutation({
 
 export const myUnread = query({
   args: {},
-  returns: v.array(
-    v.object({
-      _id: v.id("notifications"),
-      _creationTime: v.number(),
-      userId: v.string(),
-      message: v.string(),
-      read: v.boolean(),
-    })
-  ),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");

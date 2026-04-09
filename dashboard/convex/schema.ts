@@ -58,9 +58,12 @@ export default defineSchema({
     updated_at: v.number(),
   })
     .index("by_status", ["status"])
+    .index("by_status_and_created_at", ["status", "created_at"])
+    .index("by_status_and_reviewed_at", ["status", "reviewed_at"])
     .index("by_category", ["category"])
     .index("by_channel", ["source_channel"])
     .index("by_created", ["created_at"])
+    .index("by_scraped_at", ["scraped_at"])
     .index("by_source_msg", ["source_channel", "source_message_id"]),
 
   flows: defineTable({
@@ -78,7 +81,8 @@ export default defineSchema({
     updated_at: v.number(),
   })
     .index("by_source_channel", ["source_channel"])
-    .index("by_source_channel_and_active", ["source_channel", "is_active"]),
+    .index("by_source_channel_and_active", ["source_channel", "is_active"])
+    .index("by_is_active", ["is_active"]),
 
   catalogs: defineTable({
     date: v.string(),

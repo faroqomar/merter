@@ -82,7 +82,7 @@ Use this when the app already uses Clerk or the user wants Clerk's hosted auth f
 - Do not stop at "Clerk login works". The important check is that Convex also sees the session and can authenticate requests.
 - If the repo already uses Clerk, preserve its existing auth flow unless the user asked to change it.
 - Do not assume the same Clerk values work for both dev and production. Check the production issuer domain and publishable key separately.
-- The Clerk Convex integration page is where you get the Clerk Frontend API URL for Convex. Keep using the Clerk API keys page for the publishable key and the secret key.
+- The Convex setup page is where you get the Clerk Frontend API URL for Convex. Keep using the Clerk API keys page for the publishable key and the secret key.
 - If Convex says no auth provider matched the token, first confirm the Clerk Convex integration was activated at `https://dashboard.clerk.com/apps/setup/convex`
 - After activating the Clerk Convex integration, sign out completely and sign back in before retesting. An old Clerk session can keep using a token that Convex rejects.
 

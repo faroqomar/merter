@@ -63,7 +63,7 @@ export const convertToEnum = migrations.define({
   migrateOne: async (ctx, team) => {
     if (team.plan === undefined) {
       await ctx.db.patch(team._id, {
-        plan: team.isPro === true ? "pro" : "basic",
+        plan: team.isPro ? "pro" : "basic",
         isPro: undefined,
       });
     }
@@ -76,9 +76,6 @@ export const convertToEnum = migrations.define({
 ## Splitting Nested Data Into a Separate Table
 
 ```typescript
-// Prerequisite: userPreferences must define an index named "by_user" on ["userId"].
-// Example:
-// userPreferences: defineTable({ userId: v.id("users"), ... }).index("by_user", ["userId"])
 export const extractPreferences = migrations.define({
   table: "users",
   migrateOne: async (ctx, user) => {
@@ -106,9 +103,6 @@ Make sure your code is already writing to the new `userPreferences` table for ne
 ## Cleaning Up Orphaned Documents
 
 ```typescript
-// Prerequisite: chunks must define an index named "by_embedding" on ["embeddingId"].
-// Example:
-// chunks: defineTable({ embeddingId: v.id("embeddings"), ... }).index("by_embedding", ["embeddingId"])
 export const deleteOrphanedEmbeddings = migrations.define({
   table: "embeddings",
   migrateOne: async (ctx, doc) => {

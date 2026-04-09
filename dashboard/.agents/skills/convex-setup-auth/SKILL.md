@@ -93,10 +93,6 @@ export const getMyProfile = query({
 
 ```ts
 // Good: verifying identity server-side
-// This tokenIdentifier + users-table pattern is for third-party auth providers
-// such as Clerk, Auth0, or WorkOS. When using Convex Auth, prefer Convex's
-// built-in getAuthUserId() guidance instead of creating a parallel users table
-// off ctx.auth.getUserIdentity() unless the app truly needs one.
 export const getMyProfile = query({
   args: {},
   handler: async (ctx) => {
