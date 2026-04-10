@@ -15,6 +15,7 @@
 - The supported N8N pricing env contract is `DEFAULT_MARGIN` plus `DEFAULT_MARGIN_TYPE`. `MY_MARGIN` is not part of the shipped contract.
 - `start.sh` now treats quoted env values and `export KEY=...` lines as valid local `.env` input, matching the Python env loader behavior.
 - The repo now ships the Phase 4 dashboard core inside `dashboard/`: a real Next.js 14 App Router shell, a live Overview page backed by Convex queries, reserved route placeholders for later pages, a read-only N8N status probe, and a safe local-media bridge for dashboard thumbnails.
+- The repo now ships the core Phase 5 review-and-publish path: `scripts/telegram_post.py` is real, `n8n/flows/flow3_publish_template.json` is committed, Convex exposes the review/publish mutations and browser queries, and the dashboard now has real `/review` and `/posts` pages.
 
 ---
 
@@ -43,6 +44,7 @@
     - [Phase 8 — Facebook Integration](#phase-8--facebook-integration-day-17)
     - [Phase 9 — Testing & Hardening](#phase-9--testing--hardening-days-1819)
     - [Phase 10 — Polish & Launch](#phase-10--polish--launch-day-20)
+    - [Phase 11 — Local Control Center](#phase-11--local-control-center-post-launch)
 13. [File & Folder Structure](#13-file--folder-structure)
 14. [Environment Variables Reference](#14-environment-variables-reference)
 15. [Risks & Mitigations](#15-risks--mitigations)
@@ -1760,7 +1762,7 @@ Verify: The photo and caption appear in your test channel.
 6. Add **HTTP Request** (Update Convex status to `posted`)
 7. Add **Respond to Webhook** node (return success JSON)
 
-Copy the webhook URL from N8N. Add it to your `.env`:
+Copy the webhook URL from N8N. Add it to `dashboard/.env.local` as a server-side value:
 ```
 N8N_PUBLISH_WEBHOOK=http://localhost:5678/webhook/publish-post
 ```
@@ -1783,7 +1785,7 @@ const post = useQuery(api.posts.getNextPendingReview);
 // Approve: call N8N webhook
 async function handleApprove() {
   setLoading(true);
-  const response = await fetch(process.env.NEXT_PUBLIC_N8N_PUBLISH_WEBHOOK, {
+  const response = await fetch('/api/publish-post', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -2136,6 +2138,168 @@ Every morning:
 
 ---
 
+### Phase 11 — Local Control Center (Post-Launch)
+
+**Goal:** Move local operations into the dashboard so the operator can run, verify, and troubleshoot the whole system from one place instead of switching between terminal windows, N8N, and the dashboard.
+
+This phase is intentionally separate from Phase 5. Phase 5 delivers the operator workflow for review and publish, but it does not turn the dashboard into the control plane for local services.
+
+#### Step 11.1 — Add a Dashboard Control Center Page
+
+Add a new dashboard route, for example `/control`, that becomes the single-screen local operations page.
+
+Planned file locations:
+- `dashboard/app/control/page.tsx`
+- `dashboard/components/control-center.jsx`
+- `dashboard/app/api/control/status/route.ts`
+- `dashboard/app/api/control/<action>/route.ts` for action-specific endpoints
+
+Planned read endpoint:
+- `GET /api/control/status`
+- response shape:
+```json
+{
+  "success": true,
+  "requestId": "req_123",
+  "services": {
+    "dashboard": { "status": "running" },
+    "n8n": { "status": "running" },
+    "convex": { "status": "connected" },
+    "telegram": { "status": "ready" },
+    "gemini": { "status": "ready" },
+    "catalog": { "status": "ready" }
+  },
+  "timestamps": {
+    "lastScrapeAt": 1712534400000,
+    "lastPublishAt": 1712538000000,
+    "lastCatalogAt": 1712541600000
+  }
+}
+```
+
+Planned error shape for all Phase 11 control endpoints:
+```json
+{
+  "success": false,
+  "requestId": "req_123",
+  "error": "control_request_failed",
+  "reason": "human_readable_reason"
+}
+```
+
+Every endpoint must emit structured logs with:
+- `timestamp`
+- `requestId`
+- `component`
+- `event`
+- `level`
+- `action`
+- `reason` on failure
+
+It should show:
+- dashboard runtime status
+- N8N reachability and basic workflow status
+- Convex connectivity and deployment info
+- Telegram session health
+- Gemini connectivity
+- PDF/catalog pipeline readiness
+- last successful scrape, publish, and catalog timestamps
+
+#### Step 11.2 — Add Local Action Endpoints
+
+Add dashboard-owned server actions or API routes for safe local operator actions such as:
+- test Telegram auth/session
+- run a manual scrape for one configured source
+- trigger a manual publish dry run
+- trigger a manual catalog generation test
+- re-check env and local path readiness
+
+Planned endpoint set:
+- `POST /api/control/check-telegram-session`
+- `POST /api/control/manual-scrape`
+- `POST /api/control/publish-dry-run`
+- `POST /api/control/generate-catalog-test`
+- `POST /api/control/recheck-env`
+
+Each action endpoint must define:
+- request JSON schema
+- success JSON schema
+- failure JSON schema
+- a clear ownership boundary to the underlying script/workflow it triggers
+
+These actions must stay operator-safe:
+- no silent background retries
+- clear success/failure results
+- structured logs for every action
+- explicit separation between test actions and real publish actions
+- same-origin enforcement
+- operator authentication/authorization before execution
+- CSRF or equivalent anti-forgery protection for state-changing actions
+- per-operator and per-action rate limiting
+- explicit confirmation or idempotency keys for scrape/publish-like actions
+- clear audit fields in logs for every attempt
+
+#### Step 11.3 — Add Service Visibility And Diagnostics
+
+Expose recent structured logs and operator-facing diagnostics inside the dashboard for:
+- Python script failures
+- N8N webhook and workflow failures
+- Convex mutation/query failures
+- local media and path errors
+
+The goal is to let the operator answer, from one page:
+- Is the system up?
+- What is broken?
+- What should I retry?
+- What needs manual intervention?
+
+This step explicitly includes:
+- recent diagnostics visibility in the UI
+- structured logging exposure for critical local actions and failures
+- clear error-code to operator-message mapping
+
+#### Step 11.4 — Process Lifecycle Management Gate
+
+Process lifecycle management is not part of the default Phase 11 scope.
+
+It may only be implemented if all of these prerequisites are true:
+- dashboard, N8N, and any managed local services are owned by PM2 with explicit process names
+- no required service depends on manual shell-owned foreground processes
+- process ownership is deterministic across shells and workstation restarts
+- health checks exist for every managed process before restart actions are exposed
+
+If those prerequisites are not met, Phase 11 must remain diagnostics-plus-test-actions only, and process lifecycle controls must be documented as deferred.
+
+Only after the gate is satisfied may the dashboard expose start/restart actions for:
+- dashboard dev/runtime process
+- N8N
+- Convex local dev process or deployment check
+
+#### Step 11.5 — Define The Operator-First Acceptance Bar
+
+The page is only complete when the operator can do these from the dashboard without switching tools:
+1. confirm all local dependencies are healthy
+2. run a scrape test
+3. verify Telegram session readiness
+4. verify Gemini readiness
+5. verify catalog/PDF readiness
+6. see recent critical failures
+
+**✅ Phase 11 Complete Checklist:**
+- [ ] Dashboard has a real Local Control Center page
+- [ ] Operator can verify N8N, Convex, Telegram, Gemini, and PDF readiness from the dashboard
+- [ ] All actions listed in Step 11.2 have corresponding dashboard endpoints
+- [ ] Operator can trigger at least one safe manual test for scrape, publish boundary, and catalog boundary
+- [ ] Structured logging exposure is implemented for Local Control Center actions
+- [ ] Recent diagnostics visibility is implemented in the dashboard UI
+- [ ] Process lifecycle management is explicitly implemented OR documented as deferred
+- [ ] Recent critical structured logs are visible in the dashboard
+- [ ] Operator can confirm all local dependencies are healthy without leaving the dashboard
+- [ ] Operator can verify Telegram session, Gemini readiness, and catalog readiness without leaving the dashboard
+- [ ] The operator no longer needs to use separate tools for normal daily health checks
+
+---
+
 ## 13. File & Folder Structure
 
 ```
@@ -2241,7 +2405,7 @@ wholesale-automator/
 | Variable | Description |
 |----------|-------------|
 | `NEXT_PUBLIC_CONVEX_URL` | Same as CONVEX_URL above |
-| `NEXT_PUBLIC_N8N_PUBLISH_WEBHOOK` | `http://localhost:5678/webhook/publish-post` |
+| `N8N_PUBLISH_WEBHOOK` | Server-side publish webhook URL, e.g. `http://localhost:5678/webhook/publish-post` |
 | `NEXT_PUBLIC_N8N_URL` | `http://localhost:5678` |
 | `N8N_API_KEY` | N8N REST API key (from N8N Settings → API) |
 

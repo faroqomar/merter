@@ -25,7 +25,7 @@ ROOT_OPTIONAL_ENV_VARS = (
 
 DASHBOARD_ENV_VARS = (
     "NEXT_PUBLIC_CONVEX_URL",
-    "NEXT_PUBLIC_N8N_PUBLISH_WEBHOOK",
+    "N8N_PUBLISH_WEBHOOK",
     "NEXT_PUBLIC_N8N_URL",
     "N8N_API_KEY",
 )
@@ -97,7 +97,8 @@ CRITICAL_LOG_EVENTS = {
     "python.telegram_post.start": ("channel", "photo_count"),
     "python.telegram_post.complete": ("channel", "photo_count"),
     "python.telegram_post.invalid_input": ("reason",),
-    "python.telegram_post.not_implemented": ("channel", "photo_count", "phase"),
+    "python.telegram_post.config_error": ("reason",),
+    "python.telegram_post.failed": ("channel", "reason"),
     "python.generate_pdf.start": ("catalog_date", "output_dir", "item_count"),
     "python.generate_pdf.complete": ("catalog_date", "output_path"),
     "python.generate_pdf.invalid_input": ("reason",),
@@ -127,6 +128,9 @@ CRITICAL_LOG_EVENTS = {
     "convex.posts.markPosted.requested": ("post_id",),
     "convex.posts.markPosted.succeeded": ("post_id", "status"),
     "convex.posts.markPosted.failed": ("post_id", "reason"),
+    "convex.posts.markPublishFailed.requested": ("post_id",),
+    "convex.posts.markPublishFailed.succeeded": ("post_id", "status"),
+    "convex.posts.markPublishFailed.failed": ("post_id", "reason"),
     "convex.posts.updateContent.requested": ("post_id",),
     "convex.posts.updateContent.succeeded": ("post_id",),
     "convex.posts.updateContent.failed": ("post_id", "reason"),

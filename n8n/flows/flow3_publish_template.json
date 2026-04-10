@@ -1,0 +1,722 @@
+{
+  "id": "phase-5-flow3-publish-template",
+  "name": "Flow 3 - Publish Template",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "publish-post",
+        "responseMode": "responseNode"
+      },
+      "id": "publish_webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1180,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $json.body ?? $json;\nconst requiredStringFields = ['post_id', 'target_channel', 'caption'];\nconst missing = requiredStringFields.filter((field) => typeof payload[field] !== 'string' || payload[field].trim() === '');\nif (!Array.isArray(payload.photo_paths) || payload.photo_paths.length === 0 || !payload.photo_paths.every((value) => typeof value === 'string')) {\n  missing.push('photo_paths');\n}\nif (!Number.isFinite(Number(payload.my_price))) {\n  missing.push('my_price');\n}\nif (typeof payload.facebook_enabled !== 'boolean') {\n  missing.push('facebook_enabled');\n}\nreturn [{\n  json: {\n    post_id: payload.post_id,\n    requested_target_channel: typeof payload.target_channel === 'string' ? payload.target_channel.trim() : payload.target_channel,\n    requested_photo_paths: Array.isArray(payload.photo_paths) ? payload.photo_paths : [],\n    requested_caption: typeof payload.caption === 'string' ? payload.caption : '',\n    requested_my_price: Number(payload.my_price),\n    requested_facebook_enabled: payload.facebook_enabled === true,\n    requested_flow_id: typeof payload.flow_id === 'string' ? payload.flow_id : undefined,\n    validation_error: missing.length > 0 ? `invalid_publish_payload:${missing.join(',')}` : null,\n    response_status_code: missing.length > 0 ? 400 : 200,\n  }\n}];"
+      },
+      "id": "validate_payload",
+      "name": "Validate Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -960,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{String($json.validation_error === null)}}",
+              "operation": "equal",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "id": "payload_valid",
+      "name": "Payload Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -740,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log(JSON.stringify({\n  component: 'n8n.flow3',\n  event: 'n8n.flow3.publish.triggered',\n  level: 'INFO',\n  timestamp: new Date().toISOString(),\n  post_id: $json.post_id,\n  target_channel: $json.requested_target_channel,\n}));\nreturn items;"
+      },
+      "id": "log_triggered",
+      "name": "Log Triggered",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -520,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CONVEX_URL + '/api/query'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{'Convex ' + $env.CONVEX_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{({ path: 'posts:getById', args: { post_id: $json.post_id } })}}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "fetch_post_from_convex",
+      "name": "Fetch Post From Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -300,
+        40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $('Validate Payload').first().json;\nconst body = $json.data ?? $json.body ?? $json;\nconst post = body?.result ?? body?.value ?? body;\nif ($json.error) {\n  return [{ json: { ...payload, failure_reason: 'convex_post_lookup_failed', response_status_code: 502, post_status: null } }];\n}\nif (!post || typeof post !== 'object' || !post._id) {\n  return [{ json: { ...payload, failure_reason: 'post_not_found', response_status_code: 404, post_status: null } }];\n}\nconst targetChannel = typeof post.target_channel === 'string' ? post.target_channel.trim() : '';\nconst caption = typeof post.generated_caption === 'string' ? post.generated_caption.trim() : '';\nconst photoPaths = Array.isArray(post.photo_paths) ? post.photo_paths.filter((value) => typeof value === 'string') : [];\nconst myPrice = Number(post.my_price);\nif (!targetChannel || !caption || photoPaths.length === 0 || !Number.isFinite(myPrice)) {\n  const invalidFields = [];\n  if (!targetChannel) invalidFields.push('target_channel');\n  if (!caption) invalidFields.push('generated_caption');\n  if (photoPaths.length === 0) invalidFields.push('photo_paths');\n  if (!Number.isFinite(myPrice)) invalidFields.push('my_price');\n  return [{ json: { ...payload, failure_reason: `convex_post_invalid:${invalidFields.join(',')}`, response_status_code: 409, post_status: post.status, existing_telegram_message_id: post.telegram_message_id ?? null } }];\n}\nreturn [{\n  json: {\n    ...payload,\n    fetched_post: post,\n    target_channel: targetChannel,\n    photo_paths: photoPaths,\n    caption,\n    my_price: myPrice,\n    facebook_enabled: post.facebook_enabled === true,\n    flow_id: typeof post.flow_id === 'string' ? post.flow_id : undefined,\n    post_status: post.status,\n    existing_telegram_message_id: post.telegram_message_id ?? null,\n  }\n}];"
+      },
+      "id": "normalize_convex_post",
+      "name": "Normalize Convex Post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.post_status || ''}}",
+              "operation": "equal",
+              "value2": "posted"
+            }
+          ]
+        }
+      },
+      "id": "already_posted",
+      "name": "Already Posted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        140,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.post_status || ''}}",
+              "operation": "equal",
+              "value2": "pending_review"
+            }
+          ]
+        }
+      },
+      "id": "status_publishable",
+      "name": "Status Publishable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        360,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function shellQuote(value) {\n  return `'${String(value).replace(/'/g, `'\"'\"'`)}'`;\n}\nconst pythonBin = $env.PYTHON_BIN || 'python3.11';\nconst command = `${pythonBin} ${shellQuote(`${$env.SCRIPTS_PATH}/telegram_post.py`)} --channel=${shellQuote($json.target_channel)} --caption=${shellQuote($json.caption)} --photos=${shellQuote(JSON.stringify($json.photo_paths))}`;\nreturn [{ json: { ...$json, command } }];"
+      },
+      "id": "build_telegram_command",
+      "name": "Build Telegram Command",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "command": "={{$json.command}}"
+      },
+      "id": "execute_telegram_post",
+      "name": "Execute Telegram Post",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        800,
+        180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $('Build Telegram Command').first().json;\nconst raw = $json.stdout ?? '';\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  return [{ json: { ...payload, success: false, failure_reason: 'telegram_post_invalid_stdout', response_status_code: 502, stderr: $json.stderr ?? '' } }];\n}\nif (!parsed.success) {\n  return [{\n    json: {\n      ...payload,\n      success: false,\n      failure_reason: parsed.reason || parsed.error || 'telegram_post_failed',\n      response_status_code: 502,\n      stderr: $json.stderr ?? '',\n    }\n  }];\n}\nreturn [{\n  json: {\n    ...payload,\n    success: true,\n    telegram_message_id: parsed.telegram_message_id,\n    photo_count: parsed.photo_count,\n  }\n}];"
+      },
+      "id": "normalize_telegram_result",
+      "name": "Normalize Telegram Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{String(Boolean($json.success))}}",
+              "operation": "equal",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "id": "telegram_success",
+      "name": "Telegram Success?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log(JSON.stringify({\n  component: 'n8n.flow3',\n  event: 'n8n.flow3.publish.telegram_posted',\n  level: 'INFO',\n  timestamp: new Date().toISOString(),\n  post_id: $json.post_id,\n  telegram_message_id: $json.telegram_message_id,\n}));\nreturn items;"
+      },
+      "id": "log_telegram_posted",
+      "name": "Log Telegram Posted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": false,
+        "values": {
+          "string": [
+            {
+              "name": "facebook_status",
+              "value": "deferred"
+            }
+          ]
+        }
+      },
+      "id": "facebook_deferred",
+      "name": "Facebook Deferred",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CONVEX_URL + '/api/mutation'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{'Convex ' + $env.CONVEX_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{({ path: 'posts:markPosted', args: { post_id: $json.post_id, telegram_message_id: $json.telegram_message_id } })}}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "mark_posted_in_convex",
+      "name": "Mark Posted In Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $('Facebook Deferred').first().json;\nconst body = $json.data ?? $json.body ?? $json;\nconst result = body?.result ?? body?.value ?? body;\nif ($json.error || !result || result.success !== true) {\n  return [{ json: { ...payload, success: false, error: 'partial_failure', failure_reason: 'convex_mark_posted_failed', response_status_code: 502 } }];\n}\nreturn [{ json: { ...payload, success: true, status: result.status || 'posted' } }];"
+      },
+      "id": "normalize_convex_update",
+      "name": "Normalize Convex Update",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CONVEX_URL + '/api/mutation'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{'Convex ' + $env.CONVEX_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{({ path: 'posts:markPublishFailed', args: { post_id: $json.post_id, telegram_message_id: $json.telegram_message_id, failure_reason: $json.failure_reason } })}}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "record_publish_failure_in_convex",
+      "name": "Record Publish Failure In Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2560,
+        220
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $('Normalize Convex Update').first().json;\nconst body = $json.data ?? $json.body ?? $json;\nconst result = body?.result ?? body?.value ?? body;\nif ($json.error || !result || result.success !== true) {\n  return [{\n    json: {\n      ...payload,\n      success: false,\n      error: 'partial_failure',\n      reason: 'convex_mark_posted_failed',\n      response_status_code: 502,\n      reconciliation_recorded: false,\n      status: 'pending_review',\n    }\n  }];\n}\nreturn [{\n  json: {\n    ...payload,\n    success: false,\n    error: 'partial_failure',\n    reason: 'convex_mark_posted_failed',\n    response_status_code: 502,\n    reconciliation_recorded: true,\n    status: result.status || 'failed',\n  }\n}];"
+      },
+      "id": "normalize_publish_failure_record",
+      "name": "Normalize Publish Failure Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2780,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{String(Boolean($json.success))}}",
+              "operation": "equal",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "id": "convex_updated",
+      "name": "Convex Updated?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log(JSON.stringify({\n  component: 'n8n.flow3',\n  event: 'n8n.flow3.publish.convex_updated',\n  level: 'INFO',\n  timestamp: new Date().toISOString(),\n  post_id: $json.post_id,\n  status: $json.status || 'posted',\n}));\nreturn items;"
+      },
+      "id": "log_convex_updated",
+      "name": "Log Convex Updated",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2560,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const reason = $json.reason || $json.failure_reason || ($json.validation_error ? $json.validation_error : ($json.post_status && $json.post_status !== 'pending_review' ? `post_not_publishable:${$json.post_status}` : 'publish_failed'));\nconsole.log(JSON.stringify({\n  component: 'n8n.flow3',\n  event: 'n8n.flow3.publish.failed',\n  level: 'ERROR',\n  timestamp: new Date().toISOString(),\n  post_id: $json.post_id || null,\n  reason,\n}));\nreturn [{ json: { ...$json, reason, response_status_code: $json.response_status_code || 500 } }];"
+      },
+      "id": "log_failed",
+      "name": "Log Failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2560,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{({ success: true, post_id: $json.post_id, status: $json.status || 'posted', telegram_message_id: $json.telegram_message_id, facebook_status: $json.facebook_status || 'deferred' })}}",
+        "options": {},
+        "responseCode": 200
+      },
+      "id": "respond_success",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2780,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{({ success: true, post_id: $json.post_id, status: 'posted', telegram_message_id: $json.existing_telegram_message_id, facebook_status: 'deferred', deduped: true })}}",
+        "options": {},
+        "responseCode": 200
+      },
+      "id": "respond_already_posted",
+      "name": "Respond Already Posted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        580,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{({ success: false, post_id: $json.post_id || null, status: $json.status || null, error: $json.error || ($json.reason && $json.reason.startsWith('post_not_publishable:') ? 'conflict' : 'publish_failed'), reason: $json.reason, telegram_message_id: $json.telegram_message_id || null, reconciliation_recorded: $json.reconciliation_recorded ?? undefined })}}",
+        "options": {},
+        "responseCode": "={{$json.response_status_code || 500}}"
+      },
+      "id": "respond_failure",
+      "name": "Respond Failure",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2780,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Payload": {
+      "main": [
+        [
+          {
+            "node": "Payload Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payload Valid?": {
+      "main": [
+        [
+          {
+            "node": "Log Triggered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Triggered": {
+      "main": [
+        [
+          {
+            "node": "Fetch Post From Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Post From Convex": {
+      "main": [
+        [
+          {
+            "node": "Normalize Convex Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Convex Post": {
+      "main": [
+        [
+          {
+            "node": "Already Posted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Posted?": {
+      "main": [
+        [
+          {
+            "node": "Respond Already Posted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status Publishable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Publishable?": {
+      "main": [
+        [
+          {
+            "node": "Build Telegram Command",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Telegram Command": {
+      "main": [
+        [
+          {
+            "node": "Execute Telegram Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Telegram Post": {
+      "main": [
+        [
+          {
+            "node": "Normalize Telegram Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Telegram Result": {
+      "main": [
+        [
+          {
+            "node": "Telegram Success?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Success?": {
+      "main": [
+        [
+          {
+            "node": "Log Telegram Posted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Telegram Posted": {
+      "main": [
+        [
+          {
+            "node": "Facebook Deferred",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Deferred": {
+      "main": [
+        [
+          {
+            "node": "Mark Posted In Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Posted In Convex": {
+      "main": [
+        [
+          {
+            "node": "Normalize Convex Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Convex Update": {
+      "main": [
+        [
+          {
+            "node": "Convex Updated?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convex Updated?": {
+      "main": [
+        [
+          {
+            "node": "Log Convex Updated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Publish Failure In Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Publish Failure In Convex": {
+      "main": [
+        [
+          {
+            "node": "Normalize Publish Failure Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Publish Failure Record": {
+      "main": [
+        [
+          {
+            "node": "Log Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Convex Updated": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Failed": {
+      "main": [
+        [
+          {
+            "node": "Respond Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "phase-5-flow3-template",
+  "meta": {
+    "template": "phase_5_flow3_publish",
+    "requiresEnv": [
+      "CONVEX_URL",
+      "CONVEX_API_KEY",
+      "SCRIPTS_PATH"
+    ]
+  }
+}

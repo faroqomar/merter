@@ -60,8 +60,9 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_status_and_created_at", ["status", "created_at"])
     .index("by_status_and_reviewed_at", ["status", "reviewed_at"])
-    .index("by_category", ["category"])
+    .index("by_category_and_created_at", ["category", "created_at"])
     .index("by_channel", ["source_channel"])
+    .index("by_target_channel_and_created_at", ["target_channel", "created_at"])
     .index("by_created", ["created_at"])
     .index("by_scraped_at", ["scraped_at"])
     .index("by_source_msg", ["source_channel", "source_message_id"]),

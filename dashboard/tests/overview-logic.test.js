@@ -60,7 +60,7 @@ test("buildApprovalTrendSeries separates approved and declined counts", () => {
   const now = Date.UTC(2026, 3, 10, 12, 0, 0);
   const series = buildApprovalTrendSeries(
     [
-      { status: "approved", reviewed_at: Date.UTC(2026, 3, 9, 10, 0, 0) },
+      { status: "posted", reviewed_at: Date.UTC(2026, 3, 9, 10, 0, 0) },
       { status: "declined", reviewed_at: Date.UTC(2026, 3, 9, 11, 0, 0) },
       { status: "approved", reviewed_at: Date.UTC(2026, 3, 10, 11, 0, 0) },
     ],
@@ -77,7 +77,10 @@ test("buildApprovalTrendSeries separates approved and declined counts", () => {
 
 test("calculateApprovalRate returns null without reviewed rows", () => {
   assert.equal(calculateApprovalRate([]), null);
-  assert.equal(calculateApprovalRate([{ status: "approved" }, { status: "declined" }, { status: "approved" }]), 66.7);
+});
+
+test("calculateApprovalRate counts posted rows as approved outcomes", () => {
+  assert.equal(calculateApprovalRate([{ status: "posted" }, { status: "declined" }, { status: "approved" }]), 66.7);
 });
 
 test("buildActivityLabels prefers flow metadata over raw source ids", () => {

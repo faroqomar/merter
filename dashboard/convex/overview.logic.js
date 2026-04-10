@@ -4,6 +4,10 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 
 const CATEGORY_ORDER = ["casual", "dress", "home", "other"];
 
+export function isApprovedStatus(status) {
+  return status === "approved" || status === "posted";
+}
+
 export function normalizeTimezoneOffsetMinutes(timezoneOffsetMinutes = 0) {
   return Number.isFinite(timezoneOffsetMinutes) ? timezoneOffsetMinutes : 0;
 }
@@ -89,7 +93,7 @@ export function buildApprovalTrendSeries(posts, now = Date.now(), timezoneOffset
       continue;
     }
 
-    if (post.status === "approved") {
+    if (isApprovedStatus(post.status)) {
       bucket.approved += 1;
     }
     else if (post.status === "declined") {
@@ -105,7 +109,7 @@ export function buildApprovalTrendSeries(posts, now = Date.now(), timezoneOffset
 }
 
 export function calculateApprovalRate(reviewedPosts) {
-  const approvedCount = reviewedPosts.filter((post) => post.status === "approved").length;
+  const approvedCount = reviewedPosts.filter((post) => isApprovedStatus(post.status)).length;
   const declinedCount = reviewedPosts.filter((post) => post.status === "declined").length;
   const total = approvedCount + declinedCount;
 

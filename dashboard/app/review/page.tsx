@@ -1,11 +1,18 @@
-import PhasePlaceholder from "@/components/phase-placeholder";
+import type { Metadata } from "next";
 
-export default function ReviewPage() {
-  return (
-    <PhasePlaceholder
-      title="Review Queue"
-      phase="Phase 5"
-      description="Compare source and generated content, edit the caption and price, then approve or decline through the publish-safe review workflow."
-    />
-  );
+import ReviewDashboard from "@/components/review-dashboard";
+
+export const metadata: Metadata = {
+  title: "Review Queue",
+  description: "Compare source and generated content, edit the caption and price, then approve or decline through the publish-safe workflow.",
+};
+
+type ReviewPageProps = {
+  searchParams?: {
+    postId?: string;
+  };
+};
+
+export default function ReviewPage({ searchParams }: ReviewPageProps) {
+  return <ReviewDashboard requestedPostId={searchParams?.postId} />;
 }

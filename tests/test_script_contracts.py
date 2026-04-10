@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
 import uuid
 from pathlib import Path
@@ -91,6 +93,14 @@ class ScriptContractTests(unittest.TestCase):
     def test_telegram_post_accepts_photo_array(self) -> None:
         self.assertEqual(telegram_post.parse_photo_paths('["/tmp/a.jpg"]'), ["/tmp/a.jpg"])
 
+    def test_telegram_post_rejects_missing_files(self) -> None:
+        with self.assertRaises(ValueError):
+            telegram_post.validate_photo_paths(["/tmp/does-not-exist.jpg"])
+
+    def test_telegram_post_rejects_empty_files(self) -> None:
+        with self.assertRaises(ValueError):
+            telegram_post.validate_photo_paths([])
+
     def test_generate_pdf_requires_array_payload(self) -> None:
         with self.assertRaises(ValueError):
             generate_pdf.parse_posts('{"item":"bad"}')
@@ -109,10 +119,59 @@ class ScriptContractTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         self.assertEqual(json.loads(result.stdout), {
             "error": "invalid_input",
-            "phase": "phase_0_scaffold",
             "reason": "--photos must be a JSON array of strings.",
             "success": False,
         })
+
+    def test_telegram_post_missing_env_is_structured(self) -> None:
+        env_path = ROOT / ".env"
+        backup_path = ROOT / f".env.test-backup.{uuid.uuid4().hex}"
+        renamed = False
+
+        if env_path.exists():
+            if backup_path.exists():
+                self.fail(f"Refusing to overwrite existing backup path: {backup_path}")
+            try:
+                env_path.rename(backup_path)
+            except FileExistsError as exc:
+                self.fail(f"Backup path already exists while moving .env: {exc}")
+            except OSError as exc:
+                self.fail(f"Could not move .env out of the way for the telegram post contract test: {exc}")
+            renamed = True
+
+        image_file = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False)
+        image_file_path = image_file.name
+        image_file.close()
+
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "telegram_post.py"),
+                    "--channel=@target",
+                    "--caption=Test",
+                    f'--photos=["{image_file_path}"]',
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+                env={"PATH": os.environ.get("PATH", "")},
+            )
+        finally:
+            Path(image_file_path).unlink(missing_ok=True)
+            if renamed and backup_path.exists():
+                try:
+                    backup_path.rename(env_path)
+                except OSError as exc:
+                    self.fail(f"Could not restore .env after the telegram post contract test: {exc}")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["error"], "config_error")
+        self.assertFalse(payload["success"])
+        self.assertIn("reason", payload)
+        self.assertTrue(payload["reason"])
 
     def test_generate_pdf_invalid_json_is_structured(self) -> None:
         result = self.run_script(

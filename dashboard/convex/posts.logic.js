@@ -1,6 +1,9 @@
 const DEFAULT_STATUS = "scraped";
 const DEFAULT_CATEGORY = "other";
 const CREATE_ALLOWED_STATUSES = new Set(["scraped", "processing", "pending_review"]);
+export const DEFAULT_POSTS_PAGE = 0;
+export const DEFAULT_POSTS_PAGE_SIZE = 20;
+export const MAX_POSTS_PAGE_SIZE = 50;
 
 export function buildSourceTupleKey(sourceChannel, sourceMessageId) {
   if (sourceChannel === undefined || sourceChannel === null) {
@@ -88,4 +91,76 @@ export function buildCreateResult({ postId, status, aiFailed, failureReason, ded
     ai_failed: aiFailed,
     failure_reason: failureReason,
   };
+}
+
+export function normalizeEditableCaption(value) {
+  if (typeof value !== "string") {
+    throw new Error("generated_caption must be a string.");
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    throw new Error("generated_caption must not be empty.");
+  }
+
+  return trimmed;
+}
+
+export function normalizeEditablePrice(value) {
+  const numericValue = typeof value === "string" ? Number(value) : value;
+  if (!Number.isFinite(numericValue)) {
+    throw new Error("my_price must be a finite number.");
+  }
+  if (numericValue < 0) {
+    throw new Error("my_price must be zero or greater.");
+  }
+  return Number(numericValue.toFixed(2));
+}
+
+export function normalizeDeclineReason(value) {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== "string") {
+    throw new Error("decline_reason must be a string when provided.");
+  }
+  const trimmed = value.trim();
+  return trimmed || undefined;
+}
+
+export function normalizePostsPageSize(value = DEFAULT_POSTS_PAGE_SIZE) {
+  if (!Number.isFinite(value)) {
+    return DEFAULT_POSTS_PAGE_SIZE;
+  }
+  return Math.min(MAX_POSTS_PAGE_SIZE, Math.max(1, Math.trunc(value)));
+}
+
+export function normalizePostsPage(value = DEFAULT_POSTS_PAGE) {
+  if (!Number.isFinite(value)) {
+    return DEFAULT_POSTS_PAGE;
+  }
+  return Math.max(0, Math.trunc(value));
+}
+
+export function matchesPostsFilters(post, filters = {}) {
+  if (filters.status !== undefined && post.status !== filters.status) {
+    return false;
+  }
+  if (filters.category !== undefined && post.category !== filters.category) {
+    return false;
+  }
+  if (filters.target_channel !== undefined && post.target_channel !== filters.target_channel) {
+    return false;
+  }
+  if (Number.isFinite(filters.created_at_from) && post.created_at < filters.created_at_from) {
+    return false;
+  }
+  if (Number.isFinite(filters.created_at_to) && post.created_at > filters.created_at_to) {
+    return false;
+  }
+  return true;
+}
+
+export function isApprovedOutcome(status) {
+  return status === "approved" || status === "posted";
 }

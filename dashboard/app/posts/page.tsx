@@ -1,11 +1,12 @@
-import PhasePlaceholder from "@/components/phase-placeholder";
+import type { Metadata } from "next";
+
+import PostsBrowser from "@/components/posts-browser";
+
+export const metadata: Metadata = {
+  title: "Posts",
+  description: "Search history, inspect publish outcomes, and jump pending items back into review.",
+};
 
 export default function PostsPage() {
-  return (
-    <PhasePlaceholder
-      title="Posts Database"
-      phase="Phase 5"
-      description="Search, filter, and inspect post history with status-aware actions once the posts browser lands."
-    />
-  );
+  return <PostsBrowser />;
 }

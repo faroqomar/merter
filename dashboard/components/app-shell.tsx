@@ -115,7 +115,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="rounded-2xl border border-border-soft bg-muted p-4">
               <p className="font-dense text-xs uppercase tracking-[0.24em] text-text-muted">Phase Boundary</p>
               <p className="mt-2 text-sm leading-6 text-text-muted">
-                Phase 4 ships shell plus Overview only. Review, publish, catalogs, and settings stay intentionally deferred.
+                Phase 5 now ships review, publish, and posts history. Catalogs, channels, and settings remain intentionally deferred.
               </p>
             </div>
           </Panel>

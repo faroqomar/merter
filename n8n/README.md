@@ -1,18 +1,19 @@
 # N8N Boundary
 
-Phase 3 now ships the first real Gemini-aware N8N artifact for the repo:
+The repo now ships two real N8N artifacts:
 
 - [`n8n/flows/flow1_ingest_template.json`](./flows/flow1_ingest_template.json)
+- [`n8n/flows/flow3_publish_template.json`](./flows/flow3_publish_template.json)
 
 Implemented now:
 
 - Flow 1 template: ingest source channel every 15 minutes into Convex review state
 - Gemini prompt generation with explicit fallback to review-safe original captions
+- Flow 3 template: publish an approved review item through the dashboard webhook path
 
 Still reserved for later phases:
 
 - Flow 2: generate and send the daily catalog at 08:00 local time
-- Flow 3: publish approved posts via `POST /webhook/publish-post`
 
 Reserved structured boundary events live in [`scripts/_shared/contracts.py`](../scripts/_shared/contracts.py):
 
@@ -106,6 +107,123 @@ Gemini request handling in the committed template is intentionally bounded:
 
 This keeps the Convex record shape aligned with the later review queue while preserving the rule that AI must never block ingestion.
 
+## Phase 5 Flow 3
+
+The repo-owned publish template implements this path:
+
+1. receive `POST /webhook/publish-post`
+2. validate the payload contract from `PUBLISH_WEBHOOK_FIELDS`
+3. emit `n8n.flow3.publish.triggered`
+4. fetch the post from Convex with `posts:getById`
+5. short-circuit if the row is already `posted`
+6. reject non-publishable statuses before calling Telegram
+7. run `telegram_post.py`
+8. emit `n8n.flow3.publish.telegram_posted` on Telegram success
+9. mark the row posted through `posts:markPosted`
+10. if that sync fails, attempt `posts:markPublishFailed` to move the row into a durable reconciliation state
+11. emit `n8n.flow3.publish.convex_updated` on the normal path
+12. return a machine-readable webhook response to the dashboard
+
+The template intentionally does not:
+
+- call the Facebook Graph API yet
+- retry broadly after Telegram success
+- mutate Convex before Telegram confirms success
+
+### Flow 3 Logging
+
+The Flow 3 template emits these structured boundary events via Code nodes:
+
+- `n8n.flow3.publish.triggered`
+- `n8n.flow3.publish.telegram_posted`
+- `n8n.flow3.publish.convex_updated`
+- `n8n.flow3.publish.failed`
+
+### Flow 3 Failure Behavior
+
+- Invalid payloads return an error response before any Telegram or Convex side effect.
+- If Convex reports `status = "posted"`, Flow 3 returns success without calling Telegram again.
+- If the row is not `pending_review` or `posted`, Flow 3 returns a conflict response and does not publish.
+- If `telegram_post.py` fails, Convex is not mutated.
+- If Telegram succeeds but `posts:markPosted` fails, Flow 3 returns `partial_failure` with the `telegram_message_id`.
+- When possible, Flow 3 also calls `posts:markPublishFailed` so the Convex row becomes `failed` instead of remaining `pending_review`.
+- In Phase 5, `facebook_status` is always `"deferred"` and all Facebook publishing is deferred regardless of `facebook_enabled`; the `facebook_enabled` flag is only reserved for a future Facebook integration phase.
+
+### Flow 3 Webhook Response Contract
+
+Phase 5 uses `Content-Type: application/json` for all Flow 3 webhook responses.
+
+Success (`200`):
+
+```json
+{
+  "success": true,
+  "post_id": "post_123",
+  "status": "posted",
+  "telegram_message_id": 456,
+  "facebook_status": "deferred"
+}
+```
+
+Already posted / deduped (`200`):
+
+```json
+{
+  "success": true,
+  "post_id": "post_123",
+  "status": "posted",
+  "telegram_message_id": 456,
+  "facebook_status": "deferred",
+  "deduped": true
+}
+```
+
+Conflict (`409`):
+
+```json
+{
+  "success": false,
+  "post_id": "post_123",
+  "status": null,
+  "error": "conflict",
+  "reason": "post_not_publishable:declined",
+  "telegram_message_id": null
+}
+```
+
+Partial failure (`502`):
+
+```json
+{
+  "success": false,
+  "post_id": "post_123",
+  "status": "failed",
+  "error": "partial_failure",
+  "reason": "convex_mark_posted_failed",
+  "telegram_message_id": 456,
+  "reconciliation_recorded": true
+}
+```
+
+Validation or runtime error (`4xx` / `5xx`):
+
+```json
+{
+  "success": false,
+  "post_id": null,
+  "status": null,
+  "error": "publish_failed",
+  "reason": "invalid_publish_payload:photo_paths",
+  "telegram_message_id": null
+}
+```
+
+Nullable or optional fields:
+- `telegram_message_id` is `null` until Telegram succeeds
+- `status` is nullable on validation failures
+- `reconciliation_recorded` only appears on `partial_failure`
+- `facebook_status` only appears on successful responses in Phase 5
+
 ### Flow 1 Pricing Rules
 
 The template supports the planned formula types:
@@ -141,7 +259,7 @@ The later review UI is expected to warn the operator and require a manual price 
 ## Import And Local Setup
 
 1. Start N8N locally and create the local operator account if needed.
-2. In N8N, import [`n8n/flows/flow1_ingest_template.json`](./flows/flow1_ingest_template.json).
+2. In N8N, import [`n8n/flows/flow1_ingest_template.json`](./flows/flow1_ingest_template.json) and [`n8n/flows/flow3_publish_template.json`](./flows/flow3_publish_template.json).
 3. Set the N8N environment variables from the root `.env` contract:
    - `GEMINI_API_KEY`
    - `CONVEX_URL`
@@ -161,8 +279,12 @@ The later review UI is expected to warn the operator and require a manual price 
    - `facebook_enabled`
 5. Validate the Python command in `Execute Scraper` for the local workstation:
    - default template: `$env.PYTHON_BIN || python3.11`
-6. Run a manual execution with a widened scrape window if needed by temporarily editing the command.
-7. Activate the workflow only after Convex writes succeed and duplicate reruns stay idempotent.
+6. Validate the Python command in the `Execute Telegram Post` node in Flow 3 for the local workstation:
+   - default template: `$env.PYTHON_BIN || python3.11`
+   - the script path resolves from `SCRIPTS_PATH`
+7. Run a manual Flow 1 execution with a widened scrape window if needed by temporarily editing the command.
+8. Run a manual Flow 3 webhook execution against a known `pending_review` row before activating operator usage.
+9. Activate the workflows only after Convex writes succeed and duplicate reruns stay idempotent.
 
 ### Flow Config: `ai_style_prompt`
 

@@ -1,6 +1,6 @@
 # Convex Dashboard Workspace
 
-The repo now ships a real Convex workspace plus the first dashboard read layer for Phase 4.
+The repo now ships a real Convex workspace, the Phase 4 overview read layer, and the Phase 5 review/publish lifecycle surface.
 
 Live tables:
 
@@ -16,6 +16,13 @@ Live functions:
 - `posts:getStats`
 - `posts:getOverviewSeries`
 - `posts:listRecentActivity`
+- `posts:getPendingReview`
+- `posts:getById`
+- `posts:getAll`
+- `posts:updateContent`
+- `posts:decline`
+- `posts:markPosted`
+- `posts:markPublishFailed`
 - `flows:getActiveCount`
 
 Schema notes:
@@ -25,9 +32,11 @@ Schema notes:
 - `posts` includes `ai_failed` now so later AI fallback work does not require a schema reset.
 - `posts:create` accepts only ingestion-safe create statuses: `scraped`, `processing`, and `pending_review`.
 - Allowed foundational create-time transitions are limited to ingestion flow states such as `scraped -> processing -> pending_review`; later review and publish transitions remain reserved for later mutations and later phases.
-- `posts` keeps future review and publish fields in place, but the shipped implementation still uses only the storage and dedupe boundary plus the Phase 4 read layer.
+- `posts` now uses review and publish fields directly through explicit lifecycle mutations instead of treating them as reserved placeholders.
 - `flows`, `catalogs`, and `settings` are present now so later phases can build on the same model without renaming.
 - `posts:getOverviewSeries` now aligns its date windows to local day boundaries so the first bucket in each chart window is not undercounted.
+- Phase 5 overview alignment treats `posted` as the approved review outcome for approval-rate and trend calculations.
+- Phase 5 browser additions rely on additive indexes; see the authoritative list in Current follow-up notes below.
 
 Structured logging:
 
@@ -48,6 +57,27 @@ Structured logging:
 - `convex.posts.listRecentActivity.requested`
 - `convex.posts.listRecentActivity.succeeded`
 - `convex.posts.listRecentActivity.failed`
+- `convex.posts.getPendingReview.requested`
+- `convex.posts.getPendingReview.succeeded`
+- `convex.posts.getPendingReview.failed`
+- `convex.posts.getById.requested`
+- `convex.posts.getById.succeeded`
+- `convex.posts.getById.failed`
+- `convex.posts.getAll.requested`
+- `convex.posts.getAll.succeeded`
+- `convex.posts.getAll.failed`
+- `convex.posts.updateContent.requested`
+- `convex.posts.updateContent.succeeded`
+- `convex.posts.updateContent.failed`
+- `convex.posts.decline.requested`
+- `convex.posts.decline.succeeded`
+- `convex.posts.decline.failed`
+- `convex.posts.markPosted.requested`
+- `convex.posts.markPosted.succeeded`
+- `convex.posts.markPosted.failed`
+- `convex.posts.markPublishFailed.requested`
+- `convex.posts.markPublishFailed.succeeded`
+- `convex.posts.markPublishFailed.failed`
 - `convex.flows.getActiveCount.requested`
 - `convex.flows.getActiveCount.succeeded`
 - `convex.flows.getActiveCount.failed`
@@ -70,17 +100,21 @@ Convex AI files and agent workflow:
 
 Current follow-up notes:
 
-- `posts:markPosted`, `posts:decline`, `posts:updateContent`, `posts:markCatalogIncluded`, `posts:getPendingReview`, `posts:getAll`, and `posts:getByDateRange` remain reserved for later phases.
+- `posts:markCatalogIncluded` and catalog/date-range helpers remain later-phase work.
+- Flow 3 now has a reconciliation fallback: if Telegram succeeds but `posts:markPosted` fails, the workflow attempts `posts:markPublishFailed` so the row leaves the review queue in a durable `failed` state instead of staying retryable as `pending_review`.
+- Operator reconciliation note: if Flow 3 returns `partial_failure`, inspect the affected `failed` row in Convex, verify the live Telegram message using `telegram_message_id` and `posted_at`/execution time, then either manually promote the row to `posted` through a one-off backend action or re-run the finalize step only. No automated cleanup exists yet; operators should monitor for mismatches between Telegram-delivered messages and Convex rows stuck in `failed`, and a future audit job should periodically cross-check Telegram delivery outcomes against Convex records.
 - The shipped Phase 3 Flow 1 template targets [`posts:create`](./posts.ts) as the automatic ingestion mutation and writes review-ready records with `status: "pending_review"`.
 - In this README, `pricing fields` means the created record carries `original_price`, `original_currency`, `price_found`, `my_price`, and `pricing_formula`.
 - In this README, `Phase 3 AI success markers` means `generated_caption` came from Gemini with `ai_failed = false`.
 - In this README, `Phase 3 AI fallback markers` means `generated_caption = original_caption`, `ai_failed = true`, and `failure_reason` is an explicit runtime reason such as `price_missing_for_ai` or `gemini_http_error`.
 - `posts:create` now returns `status`, `ai_failed`, and optional `failure_reason` in addition to `success`, `deduped`, and `post_id`, so N8N save-path logs can report the review state without re-fetching the row.
-- Phase 4 overview reads depend on additive indexes only:
+- Current overview and browser reads depend on these additive indexes:
   - `posts.by_scraped_at`
   - `posts.by_status_and_created_at`
   - `posts.by_status_and_reviewed_at`
+  - `posts.by_category_and_created_at`
+  - `posts.by_target_channel_and_created_at`
   - `flows.by_is_active`
-- Dashboard review, publish, and catalog mutations still belong in later phases.
+- Dashboard catalog mutations still belong in later phases.
 - Current dashboard tests now cover overview helper logic, log-shape behavior, system-status helpers, and local media path safety; live Convex acceptance is still follow-up work.
 - Route-level dashboard smoke coverage and seeded Convex integration coverage are still follow-up work for later QA hardening.
